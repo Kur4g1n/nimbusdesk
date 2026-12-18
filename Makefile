@@ -67,3 +67,15 @@ index-verify index-import:
 .PHONY: faults
 faults:
 	$(RUN) -m unittest -v $(addprefix test_service.Contracts.test_,model_retries partial faults schema plan lost_same_key lost_new_key limit)
+
+DEMO = NIMBUS_PORT=19765 $(DC) -p nimbusdemo -f compose.yaml -f compose.demo.yaml
+.PHONY: demo-up demo-stop-domain demo-start-domain demo-down
+demo-up: .env build
+	$(DEMO) up -d --wait
+	$(DEMO) exec -T app python app.py seed
+demo-stop-domain:
+	$(DEMO) stop domain
+demo-start-domain:
+	$(DEMO) start domain
+demo-down:
+	$(DEMO) down

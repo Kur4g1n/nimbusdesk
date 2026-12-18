@@ -9,8 +9,6 @@ function reset() {
   session = crypto.randomUUID();
   el('history').replaceChildren();
   el('question').value = '';
-  el('memory').open = false;
-  el('os').value = '';
   el('question').focus();
 }
 el('auth').onsubmit = async event => {
@@ -41,15 +39,16 @@ function node(tag, text = '', style = '') {
 }
 
 const tools = {
+  get_questions: 'Мои прошлые вопросы',
   search_knowledge: 'Поиск по документам',
   get_account: 'Проверка тарифа',
   get_service_status: 'Статус сервиса',
   get_ticket: 'Проверка обращения',
   create_ticket: 'Создание обращения'
 };
-function step({name, state}) {
+function step({name, state, retry}) {
   const suffix = {running:'…', denied:' — нет доступа', error:' — ошибка', done:' ✓'};
-  return (tools[name] || name) + (suffix[state] || '');
+  return (tools[name] || name) + (suffix[state] || '') + (retry ? ' · повторов: '+retry : '');
 }
 
 function format(target, text) {
@@ -106,15 +105,6 @@ async function* events(response) {
   }
 }
 
-el('preferences').onsubmit = event => {
-  event.preventDefault();
-  const value = el('os').value.trim();
-  if (!value || busy) return;
-  el('os').value = '';
-  send('Запомнить ОС для инструкций · '+value, {operation:'remember',memory_key:'client_os',value});
-};
-el('forget').onclick = () => send('Удалить ОС из памяти', {operation:'delete_memory',memory_key:'client_os'});
-
 async function send(text, body = {operation:'message',text}) {
   if (busy || !text) return;
   busy = true;
@@ -151,7 +141,7 @@ async function send(text, body = {operation:'message',text}) {
   } finally {
     status.textContent = (end?.tools || []).map(step).join(' · ');
     const calls = end?.llm || [];
-    const model = calls.length ? calls[0].model+' · '+calls.map(c => (c.phase === 'plan' ? 'План' : 'Ответ')+' · '+c.seconds.toFixed(2)+' с').join(', ') : 'Без вызова модели';
+    const model = calls.length ? calls[0].model+' · '+calls.map(c => (c.phase === 'memory' ? 'Память' : c.phase === 'plan' ? 'План' : 'Ответ')+' · '+c.seconds.toFixed(2)+' с').join(', ') : 'Без вызова модели';
     const price = Number.isFinite(end?.usd) ? 'USD '+end.usd.toFixed(8) : 'USD —';
     answer.append(node('small',model+' · '+price.replace(' ', '\u00a0'),'price'));
     history.scrollTop = history.scrollHeight;

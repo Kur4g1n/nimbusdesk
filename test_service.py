@@ -22,7 +22,13 @@ def fake_model(prompt, tr, start, emit, phase="answer"):
         return
     q = json.loads(prompt)["question"]
     plan = ["search_knowledge"]
-    if "T10" in q or "T200" in q:
+    if q.startswith(("Запомни", "Обнови")):
+        plan = ["remember:проект"]
+    elif q.startswith("Забудь"):
+        plan = ["forget:проект"]
+    elif "спрашивал" in q:
+        plan = ["get_questions:yesterday" if "вчера" in q else "get_questions:last"]
+    elif "T10" in q or "T200" in q:
         plan = ["get_ticket:" + q[q.index("T") :][:4]]
     elif "Вход сейчас" in q:
         plan = ["get_account", "get_service_status:auth"]
@@ -315,3 +321,43 @@ class Contracts(unittest.TestCase):
         self.assertIn("FreeBSD", self.ask(msg("Для какой ОС я просил инструкции?"))["answer"])
         change("delete_memory")
         self.assertNotIn("FreeBSD", str(self.ask(msg("Для какой ОС я просил инструкции?"))))
+
+    def test_personal_chat(self):
+        self.ask(msg("Запомни, мой проект Север"))
+        self.ask(msg("Запомни, мой проект Юг"), "anton")
+        self.app.stop()
+        with patch("agent.generate", fake_model):
+            self.app.start()
+        for user, own, other in [("alice", "Север", "Юг"), ("anton", "Юг", "Север")]:
+            r = self.ask(msg("Какой мой проект?", session="new"), user)
+            self.assertIn(own, r["answer"])
+            self.assertNotIn(other, str(r))
+        self.ask(msg("Обнови проект на Восток"))
+        self.assertNotIn("Север", str(self.ask(msg("Какой мой проект?", session="new"))))
+        self.ask(msg("Забудь проект"))
+        self.assertNotIn("Восток", str(self.ask(msg("Какой мой проект?", session="new"))))
+        with self.assertRaises(ValueError):
+            agent.parse_plan('["forget:проект"]', "Что написано в документе?")
+
+    def test_past_questions(self):
+        r = self.ask(msg("Архив 123 МиБ?", session="old"))
+        self.ask(msg("Чужая тема"), "anton")
+        with db() as d:
+            d.execute("update requests set ts=now()-interval '1 day' where id=%s", (r["id"],))
+        self.ask(msg("Лимит Team?", session="middle"))
+        yesterday = self.ask(msg("Что я спрашивал вчера?"))
+        self.assertIn("Архив 123", yesterday["answer"])
+        self.assertNotIn("Лимит Team", yesterday["answer"])
+        last = self.ask(msg("Что я спрашивал раньше?", session="new"))
+        self.assertIn("Лимит Team", last["answer"])
+        self.assertNotIn("Архив 123", str(last))
+        self.assertNotIn("Чужая тема", str(last))
+
+    def test_fact_budget(self):
+        with db() as d, patch.dict(C, max_facts=1):
+            o = uid()
+            self.assertEqual(memory(d, o, "a", "x"), memory(d, o, "a", "x"))
+            with self.assertRaises(OverflowError):
+                memory(d, o, "b", "y")
+            memory(d, o, "a", None)
+            memory(d, o, "b", "y")

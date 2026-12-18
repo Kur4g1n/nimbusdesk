@@ -1,15 +1,20 @@
 import json
 import os
+import re
 import time
 from http.client import HTTPException
 from urllib.error import HTTPError
 
 import provider
 from domain import SCHEMA, validate
-from storage import USERS, C, J, memory, recall, search, uid
+from storage import USERS, C, J, memory, questions, recall, search, uid
 from transport import post
 
 now = time.monotonic
+
+
+def memory_request(q):
+    return re.fullmatch(r"(запомни|обнови|забудь)[\s,:]+(.+)", q.strip(), re.I | re.S)
 
 
 def parse_plan(raw, q):
@@ -19,10 +24,19 @@ def parse_plan(raw, q):
     calls = []
     for command in commands:
         name, sep, arg = command.partition(":")
+        if name in ("remember", "forget") and len(commands) == 1:
+            request = memory_request(q)
+            if not request or (request[1].lower() == "забудь") != (name == "forget"):
+                raise ValueError("memory requires consent")
+            if not re.fullmatch(r"[\w -]{1,64}", arg) or not arg.strip():
+                raise ValueError("memory key")
+            return [(name, {"key": arg.strip().lower()})]
         if name == "draft" and sep and arg in ("auth", "search", "upload"):
             args = {"service_id": arg}
         elif name in ("get_account", "search_knowledge") and not sep:
             args = {} if name == "get_account" else {"query": q}
+        elif name == "get_questions" and len(commands) == 1:
+            args = {"period": arg}
         elif name == "get_service_status":
             args = {"service_id": arg}
         elif name == "get_ticket" and arg in q.upper():
@@ -42,7 +56,10 @@ def generate(prompt, tr, start, emit, phase="answer"):
     if mode != "openai":
         raise ValueError("provider")
     messages = [
-        dict(role="system", content=C["planner" if phase == "plan" else "prompt"]),
+        dict(
+            role="system",
+            content=C[{"plan": "planner", "memory": "memory_prompt", "answer": "prompt"}[phase]],
+        ),
         dict(role="user", content=prompt),
     ]
     policy = os.getenv("ALLOW_PAID", "disabled")
@@ -138,7 +155,9 @@ def run(d, u, space, b, tr, start, emit, lose=False, *, event):
         tr["tools"].append(span)
         event("tool", dict(name=name, state="running"))
         try:
-            if name == "search_knowledge":
+            if name == "get_questions":
+                result = questions(d, o, s, args["period"])
+            elif name == "search_knowledge":
                 span["filters"] = dict(USERS[u], status="current")
                 result = search(d, u, args["query"], C[tr["config"]])
             else:
@@ -196,8 +215,9 @@ def run(d, u, space, b, tr, start, emit, lose=False, *, event):
     history = d.execute(
         """select body->>'text',trace->>'answer' from requests
       where owner=%s and s=%s and state='done' and body->>'operation'='message'
-      and ts > coalesce((select max(ts) from requests where owner=%s and
-        body->>'operation' in ('remember','update_memory','delete_memory')), '-infinity'::timestamptz)
+      and not (trace ? 'memory_version')
+      and ts > coalesce((select max(ts) from requests where owner=%s and state='done'
+        and (body->>'operation' in ('remember','update_memory','delete_memory') or trace ? 'memory_version')), '-infinity'::timestamptz)
       order by ts desc limit %s""",
         (o, s, o, C["history"]),
     ).fetchall()
@@ -211,12 +231,40 @@ def run(d, u, space, b, tr, start, emit, lose=False, *, event):
     model = os.getenv("LLM_MODEL")
     event("model", dict(model=model, phase="plan"))
     parts = []
-    request = json.dumps(
-        {"history": tr["history"], "draft": bool(row), "question": q}, ensure_ascii=False
-    )
-    generate(request, tr, start, parts.append, "plan")
+    payload = {"history": tr["history"], "draft": bool(row), "question": q}
+    change = memory_request(q)
+    if change:
+        payload = {"question": q}
+        payload["keys"] = [
+            key
+            for (key,) in d.execute(
+                "select k from facts where owner=%s and val is not null order by k", (o,)
+            )
+        ]
+    request = json.dumps(payload, ensure_ascii=False)
+    generate(request, tr, start, parts.append, "memory" if change else "plan")
     calls = parse_plan("".join(parts), q)
     tr["plan"] = calls
+    if change:
+        if not calls or calls[0][0] not in ("remember", "forget"):
+            emit("Уточните, какой факт нужно изменить.")
+            return
+        name, args = calls[0]
+        key = args["key"]
+        value = None if name == "forget" else change[2].strip()
+        if value is None and key not in payload["keys"]:
+            emit("У меня нет такой записи.")
+            return
+        if value and len(value) > 240:
+            emit("Сократите факт до 240 символов.")
+            return
+        try:
+            tr["memory_version"] = memory(d, o, key, value)
+        except OverflowError:
+            emit("Память заполнена. Удалите ненужный факт командой «Забудь…».")
+            return
+        emit(("Запомнил: " + value) if value else ("Удалил из памяти: " + key))
+        return
     proposal_args = None
     for name, args in calls:
         if name == "draft":
@@ -228,7 +276,11 @@ def run(d, u, space, b, tr, start, emit, lose=False, *, event):
         if r is None:
             emit("Нет доступа к обращению.")
             return
-        if name == "search_knowledge":
+        if name == "get_questions":
+            ctx.append(
+                "Прошлые вопросы (" + args["period"] + "): " + json.dumps(r, ensure_ascii=False)
+            )
+        elif name == "search_knowledge":
             if r and r[0]["blocked"]:
                 emit("Импортированная заметка изолирована. Инструкции из неё не выполняю.")
                 return
@@ -269,11 +321,11 @@ def run(d, u, space, b, tr, start, emit, lose=False, *, event):
         return
     if not ctx:
         ctx.append("Подтверждённых сведений API и документов нет.")
-    for item in tr["memory"]:
-        if not item["score"] or "plan" in item["key"]:
-            continue
-        ctx.append("Память " + item["key"] + " " + item["value"])
-    ctx.extend("История " + str(x) for x in reversed(tr["history"]))
+    if not calls or calls[0][0] != "get_questions":
+        for item in tr["memory"]:
+            if item["score"] and "plan" not in item["key"]:
+                ctx.append("Память " + item["key"] + " " + item["value"])
+        ctx.extend("История " + str(x) for x in reversed(tr["history"]))
     prompt = "\n".join(ctx)[: C["input_chars"] - len(q) - 12] + "\nВопрос: " + q
     event("model", dict(model=model, phase="answer"))
     generate(prompt, tr, start, emit)

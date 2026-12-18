@@ -18,25 +18,16 @@
 </section>
 <section id="chat" hidden>
 <div class="row"><h1>Чат поддержки</h1><button id="reset">Новый диалог</button></div>
-<details id="memory">
-<summary>Память между диалогами</summary>
-<form class="row" id="preferences">
-<label for="os">ОС для инструкций</label>
-<input id="os" placeholder="Например, Linux" maxlength="80" required autocomplete="off">
-<button>Сохранить</button>
-<button type="button" id="forget">Удалить</button>
-</form>
-</details>
 <div id="history" role="log" aria-label="Переписка"></div>
 <div id="actions">
 <button>Пройдёт ли файл 1500 МиБ на нашем тарифе?</button>
 <button>Есть ли сбой входа в нашем регионе?</button>
 <button>Доступен ли нам SAML SSO?</button>
 <button>Поиск не работает. Есть сбой и что с T100?</button>
-<button>Проверь сбой загрузки и подготовь обращение</button>
+<button>О чём я спрашивал в прошлом диалоге?</button>
 </div>
 <form id="send" class="row">
-<input required maxlength="1200" id="question" aria-label="Сообщение" placeholder="Задайте вопрос" autocomplete="off">
+<input required maxlength="1200" id="question" aria-label="Сообщение" placeholder="Задайте вопрос или напишите «Запомни…»" autocomplete="off">
 <button class="primary">Отправить</button>
 </form>
 </section>

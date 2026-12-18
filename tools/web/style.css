@@ -58,12 +58,3 @@ summary{cursor:pointer;font-size:14px;color:#234aae;width:fit-content;margin-top
   #history{margin:16px 0}
   button{min-height:44px}
 }
-
-#memory summary{margin-top:14px}
-#preferences{margin:10px 0;gap:8px;flex-wrap:wrap}
-#os{flex:1 1 130px;padding:8px 12px}
-@media(max-width:560px){
-  #preferences label{width:100%}
-  #preferences input{flex-basis:100%}
-  #preferences button{flex:1}
-}

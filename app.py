@@ -115,12 +115,16 @@ class API(Handler):
             except (BrokenPipeError, ConnectionResetError):
                 tr["state"] = "cancelled"
             except Exception as e:
+                failed = next((t for t in tr["tools"] if t["state"] == "error"), None)
+                reason = "Лимит или ошибка зависимости"
+                if isinstance(e, PermissionError):
+                    reason = "Подтверждение отклонено"
+                elif failed and failed["name"] == "get_account":
+                    reason = "Сервис аккаунтов недоступен. Не удалось проверить тариф. Повторите вопрос позже."
                 tr.update(
                     state="error",
                     error=type(e).__name__,
-                    reason="Подтверждение отклонено"
-                    if isinstance(e, PermissionError)
-                    else "Лимит или ошибка зависимости",
+                    reason=reason,
                 )
             finally:
                 tr["seconds"] = now() - start

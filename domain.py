@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from storage import STATE, TOKENS, USERS, J, db, uid
 
 SCHEMA = {
+    "get_questions": ("period", "time question"),
     "search_knowledge": ("query", "chunk_id score text"),
     "get_account": ("", "plan region storage_used_gib storage_limit_gib"),
     "get_service_status": ("service_id", "service_id region status incident_id"),
@@ -18,6 +19,8 @@ def validate(name, args):
         raise ValueError("schema")
     if not all(isinstance(x, str) and 0 < len(x) <= 1200 for x in args.values()):
         raise ValueError("argument")
+    if name == "get_questions" and args["period"] not in ("last", "today", "yesterday"):
+        raise ValueError("period")
     if "service_id" in args and args["service_id"] not in {
         x["service_id"] for x in STATE["service_statuses"]
     }:
@@ -114,9 +117,16 @@ class Handler(BaseHTTPRequestHandler):
     def process(self, d, u, b):
         t = domain(d, u, b["space"], b["name"], b["args"])
         if b.get("lose") and b["space"].startswith("test-"):
+            print("create_ticket: committed", t["ticket_id"], "· dropping response", flush=True)
             return
+        if b["space"] == "test-web":
+            print(b["name"], "HTTP 200", t.get("ticket_id", ""), flush=True)
         self.reply(t)
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("", 8001), Handler).serve_forever()
+    print("NimbusDesk domain · HTTP :8001", flush=True)
+    try:
+        ThreadingHTTPServer(("", 8001), Handler).serve_forever()
+    except KeyboardInterrupt:
+        print("domain stopped")
