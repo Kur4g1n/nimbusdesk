@@ -67,6 +67,5 @@ jobs:
           LLM_EXTRA_JSON: ${{ vars.LLM_EXTRA_JSON }}
           LLM_TOKEN_FIELD: ${{ vars.LLM_TOKEN_FIELD }}
           LLM_MAX_TOKENS: ${{ vars.LLM_MAX_TOKENS || '600' }}
-          LLM_CURRENCY: ${{ vars.LLM_CURRENCY || 'RUB' }}
-          USD_RUB_RATE: ${{ vars.USD_RUB_RATE }}
+          CURRENCY_RATE: ${{ vars.CURRENCY_RATE || '1' }}
         run: bash tools/runner.sh

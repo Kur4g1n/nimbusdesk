@@ -46,16 +46,16 @@ class ProviderTests(unittest.TestCase):
             runner_index.build(b'\n'.join(lines),cache)
             self.assertEqual(encode.call_count,1)
 
-    def test_optional_provider_cost(self):
-        body=b'{"choices":[{"message":{"content":"OK"}}],"usage":{"prompt_tokens":5,"completion_tokens":2,"cost":0.003}}'
-        _,trace,_=self.ask(body,LLM_STREAM='false',LLM_CURRENCY='RUB')
-        call=trace['llm'][0]
-        self.assertEqual((call['currency'],call['cost']),('RUB',0.003))
-
     def test_conversion(self):
         body=b'{"choices":[{"message":{"content":"OK"}}],"usage":{"cost":0.2}}'
-        for cur,target,expected in [('USD','RUB',20),('RUB','USD',.002)]:
-            _,trace,_=self.ask(body,LLM_STREAM='false',LLM_CURRENCY=cur,USD_RUB_RATE='100')
-            self.assertEqual(trace['llm'][0]['converted'],dict(currency=target,cost=expected))
-        with self.assertRaises(ValueError):
-            self.ask(body,LLM_STREAM='false',USD_RUB_RATE='0')
+        for rate,expected in [('100',.002),('1',.2),('0.5',.4)]:
+            _,trace,_=self.ask(body,LLM_STREAM='false',CURRENCY_RATE=rate)
+            self.assertEqual(trace['llm'][0]['usd'],expected)
+        for rate in ('0','-1','nan','inf'):
+            with self.assertRaises(ValueError):
+                self.ask(body,LLM_STREAM='false',CURRENCY_RATE=rate)
+
+    def test_stream_cost(self):
+        body=b'data: {"choices":[{"delta":{"content":"OK"}}]}\n\ndata: {"usage":{"cost":0.004}}\n\ndata: [DONE]\n'
+        _,trace,_=self.ask(body,CURRENCY_RATE='80')
+        self.assertEqual(trace['llm'][0]['usd'],0.00005)

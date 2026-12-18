@@ -31,8 +31,7 @@ services:
       LLM_TOKEN_FIELD: ${LLM_TOKEN_FIELD:-}
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_CURRENCY: ${LLM_CURRENCY:-RUB}
-      USD_RUB_RATE: ${USD_RUB_RATE:-}
+      CURRENCY_RATE: ${CURRENCY_RATE:-1}
     labels:
       org.nimbusdesk.hostname: "${NIMBUS_HOSTNAME:-localhost}"
     ports: ["127.0.0.1:${NIMBUS_PORT:-18763}:8000"]

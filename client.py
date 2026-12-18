@@ -25,6 +25,10 @@ def health():
     print('Remote LLM configuration checked offline. No inference request.')
 
 
+def price(tr):
+    return 'USD —' if tr.get('usd') is None else f"USD {tr['usd']:.8f}"
+
+
 def cli(u,s,op,*args):
     token=os.environ[u.upper()]
     if op=='traces':
@@ -32,7 +36,7 @@ def cli(u,s,op,*args):
             for rid,state,tr in json.load(r):
                 if args and args[0]==rid: print(json.dumps(tr,indent=2,ensure_ascii=False))
                 elif not args:
-                    print(rid,state,tr.get('config'),tr.get('seconds'),[x['name'] for x in tr.get('tools',[])],tr.get('answer','')[:60])
+                    print(rid,state,price(tr),tr.get('config'),tr.get('seconds'),[x['name'] for x in tr.get('tools',[])],tr.get('answer','')[:60])
         return
     b=dict(operation=op,session=s,idempotency_key=os.getenv('KEY') or uid())
     if op=='message': b['text']=' '.join(args)
@@ -42,14 +46,15 @@ def cli(u,s,op,*args):
         if op!='delete_memory': b['value']=' '.join(args[1:])
     with post(URL+'/chat',b,token,135) as r:
         if r.headers.get_content_type()=='application/json':
-            print(json.load(r)['answer'])
+            result=json.load(r)
+            print(result['answer'],price(result))
             return
         for line in r:
             if line.startswith(b'event: '): event=line.split()[1]
             if line.startswith(b'data: '):
                 data=json.loads(line[6:])
                 if event==b'text': print(data,end='',flush=True)
-                elif event==b'end': print('\n',data['id'],data['state'],data.get('reason',''),data['config'])
+                elif event==b'end': print('\n',data['id'],data['state'],data.get('reason',''),data['config'],price(data))
 
 
 if __name__=='__main__':

@@ -69,6 +69,9 @@ class API(Handler):
                 tr.update(state='error',error=type(e).__name__,reason='Подтверждение отклонено' if isinstance(e,PermissionError) else 'Лимит или ошибка зависимости')
             finally:
                 tr['seconds']=now()-start
+                # Unknown usage on a failed attempt must not look like a free request.
+                costs = [call.get('usd') for call in tr['llm']]
+                tr['usd'] = None if None in costs else sum(costs)
                 d.execute('update requests set state=%s,trace=%s where id=%s',(tr['state'],J(tr),rid))
             if tr['state']!='cancelled': self.event('end',tr)
         finally: SLOTS.release()

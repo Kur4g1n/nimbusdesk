@@ -14,7 +14,7 @@ done
 [[ $NIMBUS_PORT =~ ^[0-9]{1,5}$ && $PROVIDER =~ ^openai$ ]] || exit 2
 sudo -n docker build -t "$APP_IMAGE" .
 dc() {
-    sudo -n --preserve-env=APP_IMAGE,NIMBUS_HOSTNAME,NIMBUS_PORT,CONFIG,DB_PASSWORD,ALICE,ANTON,BORIS,OLGA,PROVIDER,ALLOW_PAID,LLM_BASE_URL,LLM_PATH,LLM_MODEL,LLM_API,LLM_AUTH,LLM_STREAM,LLM_EXTRA_JSON,LLM_TOKEN_FIELD,LLM_MAX_TOKENS,LLM_API_KEY,LLM_CURRENCY,USD_RUB_RATE docker compose --env-file /dev/null -p nimbus3 -f compose.yaml -f compose.https.yaml "$@"
+    sudo -n --preserve-env=APP_IMAGE,NIMBUS_HOSTNAME,NIMBUS_PORT,CONFIG,DB_PASSWORD,ALICE,ANTON,BORIS,OLGA,PROVIDER,ALLOW_PAID,LLM_BASE_URL,LLM_PATH,LLM_MODEL,LLM_API,LLM_AUTH,LLM_STREAM,LLM_EXTRA_JSON,LLM_TOKEN_FIELD,LLM_MAX_TOKENS,LLM_API_KEY,CURRENCY_RATE docker compose --env-file /dev/null -p nimbus3 -f compose.yaml -f compose.https.yaml "$@"
 }
 dc run --rm -T --no-deps app python rag_index.py verify --sha256 "$INDEX_SHA256" <"$INDEX_FILE"
 dc up -d --wait db

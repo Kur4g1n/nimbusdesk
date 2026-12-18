@@ -83,6 +83,11 @@ async function send(text, proposal) {
   } catch {
     answer.textContent = (output ? output+'\n' : '')+'Запрос не завершён. Проверьте подключение или начните новый диалог.';
   } finally {
+    const amount = document.createElement('small');
+    amount.className = 'price';
+    amount.textContent = Number.isFinite(end?.usd) ? 'USD '+end.usd.toFixed(8) : 'USD —';
+    answer.append(amount);
+    el('history').scrollTop = el('history').scrollHeight;
     busy = false;
     controls.forEach(x => x.disabled = false);
     el('question').focus();

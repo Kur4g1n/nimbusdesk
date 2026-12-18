@@ -7,16 +7,15 @@ from urllib.parse import urlsplit
 get = os.getenv
 
 
-def billing():
-    currency = get('LLM_CURRENCY') or 'USD'
-    rate = float(get('USD_RUB_RATE')) if get('USD_RUB_RATE') else None
-    if currency not in ('RUB','USD') or (rate is not None and (not math.isfinite(rate) or rate <= 0)):
-        raise ValueError('Expected RUB or USD and a positive optional USD_RUB_RATE')
-    return currency, rate
+def currency_rate():
+    rate = float(get('CURRENCY_RATE', '1'))
+    if not math.isfinite(rate) or rate <= 0:
+        raise ValueError('CURRENCY_RATE must be finite and positive')
+    return rate
 
 
 def settings(messages, options):
-    billing()
+    currency_rate()
     api = get('LLM_API','chat')
     base = get('LLM_BASE_URL')
     if not base: raise ValueError('LLM_BASE_URL required')
@@ -57,14 +56,13 @@ def decode(item,call,stream):
         a,b = usage.get('prompt_tokens',usage.get('input_tokens')),usage.get('completion_tokens',usage.get('output_tokens'))
         call.update(input=a,output=b)
         if usage.get('cost') is not None:
-            currency,rate = billing()
-            cost = float(usage['cost'])
+            rate = currency_rate()
+            try:
+                cost = float(usage['cost'])
+            except (TypeError, ValueError):
+                cost = -1
             if math.isfinite(cost) and cost >= 0:
-                call.update(cost=cost,currency=currency,reason='provider usage')
-                if rate:
-                    call['usd_rub_rate'] = rate
-                    call['converted'] = (dict(currency='USD',cost=cost/rate) if currency=='RUB'
-                                         else dict(currency='RUB',cost=cost*rate))
+                call.update(cost=cost, currency_rate=rate, usd=cost/rate, reason='provider usage')
     if get('LLM_API','chat')=='responses':
         if not stream:
             return ''.join(p['text'] for o in item.get('output',[]) for p in o.get('content',[])
