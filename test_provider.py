@@ -45,3 +45,17 @@ class ProviderTests(unittest.TestCase):
             lines[0]=json.dumps(doc).encode()
             runner_index.build(b'\n'.join(lines),cache)
             self.assertEqual(encode.call_count,1)
+
+    def test_optional_provider_cost(self):
+        body=b'{"choices":[{"message":{"content":"OK"}}],"usage":{"prompt_tokens":5,"completion_tokens":2,"cost":0.003}}'
+        _,trace,_=self.ask(body,LLM_STREAM='false',LLM_CURRENCY='RUB')
+        call=trace['llm'][0]
+        self.assertEqual((call['currency'],call['cost']),('RUB',0.003))
+
+    def test_conversion(self):
+        body=b'{"choices":[{"message":{"content":"OK"}}],"usage":{"cost":0.2}}'
+        for cur,target,expected in [('USD','RUB',20),('RUB','USD',.002)]:
+            _,trace,_=self.ask(body,LLM_STREAM='false',LLM_CURRENCY=cur,USD_RUB_RATE='100')
+            self.assertEqual(trace['llm'][0]['converted'],dict(currency=target,cost=expected))
+        with self.assertRaises(ValueError):
+            self.ask(body,LLM_STREAM='false',USD_RUB_RATE='0')

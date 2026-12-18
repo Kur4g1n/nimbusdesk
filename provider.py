@@ -1,25 +1,33 @@
 """OpenAI-compatible text generation settings and wire formats."""
 import json
-import os
 import math
+import os
 from urllib.parse import urlsplit
 
 get = os.getenv
 
 
+def billing():
+    currency = get('LLM_CURRENCY') or 'USD'
+    rate = float(get('USD_RUB_RATE')) if get('USD_RUB_RATE') else None
+    if currency not in ('RUB','USD') or (rate is not None and (not math.isfinite(rate) or rate <= 0)):
+        raise ValueError('Expected RUB or USD and a positive optional USD_RUB_RATE')
+    return currency, rate
+
+
 def settings(messages, options):
+    billing()
     api = get('LLM_API','chat')
     base = get('LLM_BASE_URL')
-    if not base and get('PROVIDER')=='openai': raise ValueError('LLM_BASE_URL required')
-    base = base or 'https://openrouter.ai/api/v1'
+    if not base: raise ValueError('LLM_BASE_URL required')
     path = get('LLM_PATH') or {'chat':'chat/completions','responses':'responses'}[api]
     url = base.rstrip('/')+'/'+path.lstrip('/')
     parts = urlsplit(url)
     if not parts.hostname or parts.username or parts.password or parts.scheme!='https':
         raise ValueError('HTTPS endpoint required')
-    model = get('LLM_MODEL') or get('ROUTER_MODEL')
+    model = get('LLM_MODEL')
     auth = get('LLM_AUTH','bearer')
-    token = get('LLM_API_KEY') or get('OPENROUTER_API_KEY')
+    token = get('LLM_API_KEY')
     if not model or auth not in ('bearer','api-key','none') or (auth!='none' and not token):
         raise ValueError('invalid LLM model or authentication')
     stream = get('LLM_STREAM','true')
@@ -47,11 +55,16 @@ def decode(item,call,stream):
     usage = response.get('usage')
     if usage:
         a,b = usage.get('prompt_tokens',usage.get('input_tokens')),usage.get('completion_tokens',usage.get('output_tokens'))
-        call.update(input=a,output=b,reason='prices unavailable')
-        if a is not None and b is not None and get('USD_INPUT') and get('USD_OUTPUT'):
-            rates = [float(get('USD_'+k)) for k in ('INPUT','OUTPUT')]
-            if all(math.isfinite(x) and x>=0 for x in rates):
-                call.update(usd=(a*rates[0]+b*rates[1])/1e6,reason='estimated USD')
+        call.update(input=a,output=b)
+        if usage.get('cost') is not None:
+            currency,rate = billing()
+            cost = float(usage['cost'])
+            if math.isfinite(cost) and cost >= 0:
+                call.update(cost=cost,currency=currency,reason='provider usage')
+                if rate:
+                    call['usd_rub_rate'] = rate
+                    call['converted'] = (dict(currency='USD',cost=cost/rate) if currency=='RUB'
+                                         else dict(currency='RUB',cost=cost*rate))
     if get('LLM_API','chat')=='responses':
         if not stream:
             return ''.join(p['text'] for o in item.get('output',[]) for p in o.get('content',[])

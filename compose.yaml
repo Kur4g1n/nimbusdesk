@@ -19,7 +19,7 @@ services:
     environment:
       <<: *common
       CONFIG: ${CONFIG:-baseline}
-      PROVIDER: ${PROVIDER:-local}
+      PROVIDER: ${PROVIDER:-openai}
       ALLOW_PAID: ${ALLOW_PAID:-disabled}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_PATH: ${LLM_PATH:-}
@@ -31,18 +31,13 @@ services:
       LLM_TOKEN_FIELD: ${LLM_TOKEN_FIELD:-}
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
-      USD_INPUT: ${USD_INPUT:-}
-      USD_OUTPUT: ${USD_OUTPUT:-}
+      LLM_CURRENCY: ${LLM_CURRENCY:-RUB}
+      USD_RUB_RATE: ${USD_RUB_RATE:-}
     labels:
       org.nimbusdesk.hostname: "${NIMBUS_HOSTNAME:-localhost}"
     ports: ["127.0.0.1:${NIMBUS_PORT:-18763}:8000"]
     volumes: [./reports:/app/reports]
 
-  model:
-    image: ollama/ollama:0.6.8@sha256:50ab2378567a62b811a2967759dd91f254864c3495cbe50576bd8a85bc6edd56
-    volumes: [weights:/root/.ollama]
-    environment:
-      OLLAMA_NUM_PARALLEL: 1
   db:
     image: postgres:16-alpine@sha256:16bc17c64a573ef34162af9298258d1aec548232985b33ed7b1eac33ba35c229
     environment:
@@ -54,4 +49,3 @@ services:
       retries: 20
 volumes:
   pg:
-  weights:

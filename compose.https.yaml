@@ -16,8 +16,6 @@ services:
     restart: unless-stopped
   domain:
     restart: unless-stopped
-  model:
-    restart: unless-stopped
   db:
     restart: unless-stopped
 volumes:

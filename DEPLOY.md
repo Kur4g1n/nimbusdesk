@@ -29,26 +29,27 @@ cut -d ' ' -f 1,2 /etc/ssh/ssh_host_ed25519_key.pub
 | NIMBUS_INDEX_FILE | /var/lib/nimbusdesk/index/knowledge.ragidx, только import |
 | NIMBUS_INDEX_SHA256 | SHA-256 от доверенного сборщика, только import |
 
-**Environment secrets** — NIMBUS_SSH_USER, NIMBUS_SSH_KEY, NIMBUS_DB_PASSWORD, NIMBUS_ALICE, NIMBUS_ANTON, NIMBUS_BORIS, NIMBUS_OLGA, LLM_API_KEY. Используется исходное содержимое без Base64. Для существующего тома пароль должен совпадать с паролем БД. Изменение переменной не меняет пароль внутри PostgreSQL. Секреты передаются по SSH в stdin процесса. Файл .env на сервер не копируется. При локальном провайдере LLM_API_KEY не отправляется на ВМ.
+**Environment secrets** — NIMBUS_SSH_USER, NIMBUS_SSH_KEY, NIMBUS_DB_PASSWORD, NIMBUS_ALICE, NIMBUS_ANTON, NIMBUS_BORIS, NIMBUS_OLGA, LLM_API_KEY. Используется исходное содержимое без Base64. Для существующего тома пароль должен совпадать с паролем БД. Изменение переменной не меняет пароль внутри PostgreSQL. Секреты передаются по SSH в stdin процесса. Файл .env на сервер не копируется.
 
 ## Модель
 
 | Variables | Назначение |
 |---|---|
-| LLM_PROVIDER | local по умолчанию, openrouter или openai для совместимого API |
-| LLM_BASE_URL | HTTPS-префикс, сейчас https://openrouter.ai/api/v1. Для OpenAI задайте https://api.openai.com/v1 |
+| LLM_PROVIDER | openai для RouterAI и других совместимых API |
+| LLM_BASE_URL | HTTPS-префикс, сейчас https://routerai.ru/api/v1. Для OpenAI задайте https://api.openai.com/v1 |
 | LLM_PATH | Необязательный относительный путь вместо chat/completions или responses |
-| LLM_MODEL | Идентификатор модели обязателен для удалённой генерации |
+| LLM_MODEL | openai/gpt-6-luna для RouterAI |
 | LLM_API | chat или responses |
 | LLM_STREAM | true для SSE или false для одного JSON-ответа |
 | LLM_AUTH | bearer, api-key либо none |
-| LLM_MAX_TOKENS | 96, лимит ответа на попытку |
+| LLM_MAX_TOKENS | 800, лимит ответа на попытку |
 | LLM_TOKEN_FIELD | max_tokens, max_completion_tokens или max_output_tokens |
 | LLM_EXTRA_JSON | Необязательный JSON-объект без секретов, например `{"temperature":0,"stream_options":{"include_usage":true}}` для совместимых Chat Completions |
-| USD_INPUT, USD_OUTPUT | Необязательные цены за миллион токенов в USD для расчёта по usage |
+| LLM_CURRENCY | RUB для RouterAI либо USD для долларового API. Исходная сумма берётся из usage.cost |
+| USD_RUB_RATE | Необязательно. Число рублей за 1 USD. При наличии сохраняются также курс и converted во второй валюте. Без курса пересчёта нет |
 | ALLOW_PAID | disabled. Значение approved разрешает внешние вызовы только после согласования бюджета |
 
-Для смены API проверьте адрес и замените LLM_API_KEY ключом именно этого провайдера. Не отправляйте ключ OpenRouter на другой домен. Для режима openai задавайте LLM_BASE_URL явно. Поддерживается текстовая генерация, без универсальной совместимости с нестандартными расширениями. Health проверяет удалённую конфигурацию без сетевой генерации. Лимит расходов установите у провайдера. Текущий учебный стенд не прошёл проверку качества для боевого использования.
+Для смены API проверьте адрес и замените LLM_API_KEY ключом именно этого провайдера. Не отправляйте ключ RouterAI на другой домен. Для режима openai задавайте LLM_BASE_URL явно. Поддерживается текстовая генерация, без универсальной совместимости с нестандартными расширениями. Health проверяет удалённую конфигурацию без сетевой генерации. Лимит расходов установите у провайдера. Текущий учебный стенд не прошёл проверку качества для боевого использования.
 
 ## Индекс и будущий запуск
 

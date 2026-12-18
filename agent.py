@@ -12,7 +12,7 @@ from storage import C,J,uid,search,recall,memory,USERS
 from domain import validate,SCHEMA
 
 now = time.monotonic
-LOCAL = 'http://model:11434'
+
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -57,31 +57,25 @@ def draft(q):
 
 
 def generate(prompt,tr,start,emit):
-    mode = os.getenv('PROVIDER','local')
-    if mode not in ('local','openai','openrouter'): raise ValueError('provider')
-    remote = mode!='local'
-    options = {k:C[k] for k in ('temperature','seed','max_tokens')}
+    mode = os.getenv('PROVIDER','openai')
+    if mode!='openai': raise ValueError('provider')
     messages = [dict(role='system',content=C['prompt']),dict(role='user',content=prompt)]
-    if remote:
-        if os.getenv('ALLOW_PAID')!='approved': raise PermissionError()
-        options={'max_tokens':int(os.getenv('LLM_MAX_TOKENS') or C['max_tokens'])}
-        if not 1 <= options['max_tokens'] <= 32768: raise ValueError('token budget')
-        url,model,token,data=provider.settings(messages,options)
-    else:
-        model,token,url = C['model'],None,LOCAL+'/api/chat'
-        data = dict(model=model,messages=messages,stream=True,options=dict(
-            num_predict=C['max_tokens'],num_ctx=4096,seed=C['seed'],temperature=C['temperature']))
+    policy = os.getenv('ALLOW_PAID','disabled')
+    if policy!='approved': raise PermissionError()
+    options={'max_tokens':int(os.getenv('LLM_MAX_TOKENS') or C['max_tokens'])}
+    if not 1 <= options['max_tokens'] <= 32768: raise ValueError('token budget')
+    url,model,token,data=provider.settings(messages,options)
     tr['prompt']=prompt
     for retry in range(C['attempts']):
-        call = dict(model=model,options=options,retry=retry,state='error',usd=None,
-                    reason='usage unavailable' if remote else 'local CPU')
+        call = dict(model=model,options=options,retry=retry,state='error',cost=None,
+                    reason='usage unavailable')
         call['provider']=mode
-        if remote: call.update(api=os.getenv('LLM_API','chat'),stream=data['stream'])
+        call.update(api=os.getenv('LLM_API','chat'),stream=data['stream'])
         tr['llm'].append(call)
         tick = now()
         try:
             with post(url,data,token,min(C['timeout'],remaining(start))) as response:
-                if remote and not data['stream']:
+                if not data['stream']:
                     text=provider.decode(json.load(response),call,False)
                     if not text.strip(): raise ValueError('empty')
                     call['ttft']=now()-tick
@@ -90,20 +84,12 @@ def generate(prompt,tr,start,emit):
                     return
                 for line in response:
                     remaining(start)
-                    if remote:
-                        if not line.startswith(b'data:'): continue
-                        raw=line[5:].strip()
-                        if raw==b'[DONE]': break
-                        item=json.loads(raw)
-                        text=provider.decode(item,call,True)
-                        if item.get('type')=='response.completed': break
-                    else:
-                        item=json.loads(line)
-                        text=item.get('message',{}).get('content','')
-                        if item.get('done'):
-                            call.update(input=item.get('prompt_eval_count'),output=item.get('eval_count'),
-                                        provider_ns=item.get('total_duration'),finish=item.get('done_reason'))
-                            break
+                    if not line.startswith(b'data:'): continue
+                    raw=line[5:].strip()
+                    if raw==b'[DONE]': break
+                    item=json.loads(raw)
+                    text=provider.decode(item,call,True)
+                    if item.get('type')=='response.completed': break
                     if text.strip(): call.setdefault('ttft',now()-tick)
                     if text: emit(text)
                 else: raise OSError('truncated')

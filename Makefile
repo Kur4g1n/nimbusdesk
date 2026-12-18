@@ -10,7 +10,6 @@ build:
 	docker build -t nimbus3-app .
 up: .env build
 	$(DC) up -d --wait
-	$(DC) exec -T model ollama show qwen2.5:0.5b >/dev/null || $(DC) exec -T model ollama pull qwen2.5:0.5b
 switch:
 	$(DC) up -d --no-deps app
 seed:

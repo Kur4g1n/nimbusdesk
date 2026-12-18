@@ -123,17 +123,19 @@ class Contracts(unittest.TestCase):
                     seed(d,p,'sandbox')
                 self.assertEqual([m['version'] for m in search(d,'alice','demo',False,'sandbox')],[v])
 
+    @patch.dict('os.environ', PROVIDER='openai',LLM_BASE_URL='https://example.invalid/v1',ALLOW_PAID='approved',LLM_API_KEY='fixture',LLM_MODEL='mock',clear=True)
     def test_model_retries(self):
         for failure in [TimeoutError(),HTTPError('',429,'',{},None),HTTPError('',503,'',{},None)]:
             tr={'llm':[]}
-            stream=io.BytesIO(b'{"message":{"content":"ok"}}\n{"done":true}\n')
+            stream=io.BytesIO(b'data: {"choices":[{"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n')
             with patch('agent.post',side_effect=[failure,stream]):
                 agent.generate('q',tr,agent.now(),lambda x:None)
             self.assertEqual([x['state'] for x in tr['llm']],['error','done'])
 
+    @patch.dict('os.environ', PROVIDER='openai',LLM_BASE_URL='https://example.invalid/v1',ALLOW_PAID='approved',LLM_API_KEY='fixture',LLM_MODEL='mock',clear=True)
     def test_partial(self):
         tr={'llm':[]}
-        with patch('agent.post',return_value=io.BytesIO(b'{"message":{"content":"part"}}\n')) as call:
+        with patch('agent.post',return_value=io.BytesIO(b'data: {"choices":[{"delta":{"content":"part"}}]}\n')) as call:
             with self.assertRaises(OSError): agent.generate('q',tr,agent.now(),lambda x:None)
         self.assertEqual(call.call_count,1)
 
@@ -163,7 +165,7 @@ class Contracts(unittest.TestCase):
             finally: app.stop()
 
     def test_router_locked(self):
-        with patch.dict('os.environ',PROVIDER='openrouter',ALLOW_PAID='disabled'), patch('agent.post') as fake:
+        with patch.dict('os.environ',PROVIDER='openai',LLM_BASE_URL='https://example.invalid/v1',ALLOW_PAID='disabled'), patch('agent.post') as fake:
             with self.assertRaises(PermissionError):
                 agent.generate('test',{'llm':[]},agent.now(),print)
             fake.assert_not_called()
@@ -173,12 +175,12 @@ class Contracts(unittest.TestCase):
                           b'data: {"usage":{"prompt_tokens":10,"completion_tokens":3}}\n\ndata: [DONE]\n')
         trace={'llm':[]}
         out=[]
-        with patch.dict('os.environ',PROVIDER='openrouter',ALLOW_PAID='approved',
-                        ROUTER_MODEL='mock',OPENROUTER_API_KEY='fixture-only',USD_INPUT='1',USD_OUTPUT='2'), \
+        with patch.dict('os.environ',PROVIDER='openai',LLM_BASE_URL='https://example.invalid/v1',ALLOW_PAID='approved',
+                        LLM_MODEL='mock',LLM_API_KEY='fixture-only'), \
              patch('agent.post',return_value=stream):
             agent.generate('test',trace,agent.now(),out.append)
         self.assertEqual(out,['OK'])
-        self.assertEqual(trace['llm'][0]['usd'],16/1e6)
+        self.assertIsNone(trace['llm'][0]['cost'])
         self.assertNotIn('fixture-only',str(trace))
 
     def test_note_priority(self):

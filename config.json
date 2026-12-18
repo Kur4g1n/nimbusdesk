@@ -1,5 +1,5 @@
 {
- "model":"qwen2.5:0.5b","temperature":0,"seed":42,"max_tokens":96,
+ "max_tokens":600,
  "timeout":65,"deadline":120,"parallel":8,"tools":5,"attempts":2,
  "k":3,"chunk":480,"history":2,"memory":3,"input_chars":3900,
  "baseline":false,"candidate":true,

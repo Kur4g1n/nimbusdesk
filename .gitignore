@@ -13,3 +13,5 @@ __pycache__/
 
 .k
 cache.json
+
+.routerKey

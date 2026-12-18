@@ -2,7 +2,7 @@ import json
 import os
 import sys
 from urllib.request import urlopen
-from agent import post,LOCAL
+from agent import post
 from storage import C,uid,db
 
 URL='http://localhost:8000'
@@ -17,15 +17,12 @@ def health():
     with db() as d:
         assert d.execute("select count(*) from docs where vec <> '{}'").fetchone()[0]>0
         print('PostgreSQL + vectors OK')
-    if os.getenv('PROVIDER','local')!='local':
-        import provider
-        provider.settings([{'content':''}]*2,{'max_tokens':1})
-        print('Remote LLM configuration checked offline. No inference request.')
+    import provider
+    if os.getenv('ALLOW_PAID') !='approved':
+        print('LLM disabled. No external request.')
         return
-    with urlopen(LOCAL+'/api/tags',timeout=5) as r:
-        models=[m for m in json.load(r)['models'] if m['name']==C['model']]
-        print('LLM local',[(m['name'],m['digest']) for m in models])
-        assert models
+    provider.settings([{'content':''}]*2,{'max_tokens':1})
+    print('Remote LLM configuration checked offline. No inference request.')
 
 
 def cli(u,s,op,*args):
