@@ -1,0 +1,22 @@
+sh tools/rollback.sh
+/opt/homebrew/bin/docker-compose up -d --no-deps app
+ Container nimbus3-app-1 Running
+T101: in_progress, Поиск по названию
+ 6a1bb499c116470487a8d6fef1565b13 done  baseline
+/opt/homebrew/bin/docker-compose up -d --no-deps app
+ Container nimbus3-app-1 Recreate
+ Container nimbus3-app-1 Recreated
+ Container nimbus3-app-1 Starting
+ Container nimbus3-app-1 Started
+T101: in_progress, Поиск по названию
+ 4e6b75edea2c45a9a0332ea37698180f done  candidate
+/opt/homebrew/bin/docker-compose up -d --no-deps app
+ Container nimbus3-app-1 Recreate
+ Container nimbus3-app-1 Recreated
+ Container nimbus3-app-1 Starting
+ Container nimbus3-app-1 Started
+T101: in_progress, Поиск по названию
+ 6d897aae0f0a4ca3b6c6df1bce95c2f3 done  baseline
+6a1bb499c116470487a8d6fef1565b13 baseline done 0 T101: in_progress, Поиск по названию
+4e6b75edea2c45a9a0332ea37698180f candidate done 1 T101: in_progress, Поиск по названию
+6d897aae0f0a4ca3b6c6df1bce95c2f3 baseline done 2 T101: in_progress, Поиск по названию

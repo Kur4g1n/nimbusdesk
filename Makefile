@@ -28,3 +28,12 @@ down:
 	$(DC) down
 clean:
 	$(DC) down -v
+.PHONY: rollback summary gate verify
+rollback:
+	sh tools/rollback.sh
+summary:
+	python3 tools/summary.py
+gate: test summary
+	python3 tools/gate.py
+verify: test
+	$(RUN) client.py health

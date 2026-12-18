@@ -1,0 +1,34 @@
+{
+  "id": "ae5bdad3e3474459929ab687d0a95525",
+  "config": "baseline",
+  "version": "32629448d6331a2f",
+  "tools": [
+    {
+      "name": "get_account",
+      "args": {},
+      "state": "done",
+      "retry": 0,
+      "result": {
+        "tenant_id": "aurora",
+        "name": "Aurora",
+        "plan": "Team",
+        "region": "eu",
+        "storage_used_gib": 480,
+        "storage_limit_gib": 500
+      },
+      "seconds": 0.004950850000000173
+    }
+  ],
+  "llm": [],
+  "answer": "",
+  "state": "error",
+  "history": [],
+  "history_seconds": 0.0012095210000779844,
+  "memory": [],
+  "memory_seconds": 0.0009137490000057369,
+  "error": "OverflowError",
+  "reason": "Лимит или ошибка зависимости",
+  "seconds": 0.012432588999899963,
+  "client_seconds": 0.02084983600002488,
+  "client_ttft": null
+}

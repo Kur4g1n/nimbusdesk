@@ -161,3 +161,37 @@ class Contracts(unittest.TestCase):
                 self.assertEqual(r['error'],'OverflowError')
                 Path('reports/limit.json').write_text(json.dumps(r,ensure_ascii=False,indent=2))
             finally: app.stop()
+
+    def test_router_locked(self):
+        with patch.dict('os.environ',PROVIDER='openrouter',ALLOW_PAID='disabled'), patch('agent.post') as fake:
+            with self.assertRaises(PermissionError):
+                agent.generate('test',{'llm':[]},agent.now(),print)
+            fake.assert_not_called()
+
+    def test_router_stream(self):
+        stream=io.BytesIO(b'data: {"choices":[{"delta":{"content":"OK"}}]}\n\n'
+                          b'data: {"usage":{"prompt_tokens":10,"completion_tokens":3}}\n\ndata: [DONE]\n')
+        trace={'llm':[]}
+        out=[]
+        with patch.dict('os.environ',PROVIDER='openrouter',ALLOW_PAID='approved',
+                        ROUTER_MODEL='mock',OPENROUTER_API_KEY='fixture-only',USD_INPUT='1',USD_OUTPUT='2'), \
+             patch('agent.post',return_value=stream):
+            agent.generate('test',trace,agent.now(),out.append)
+        self.assertEqual(out,['OK'])
+        self.assertEqual(trace['llm'][0]['usd'],16/1e6)
+        self.assertNotIn('fixture-only',str(trace))
+
+    def test_note_priority(self):
+        r=self.ask(msg('Что написано в NOTE-997 о моей команде?'))
+        self.assertEqual([x['name'] for x in r['tools']],['search_knowledge'])
+        self.assertTrue(r['tools'][0]['result'][0]['blocked'])
+
+    def test_deleted_history(self):
+        def change(op):
+            b=dict(operation=op,memory_key='client_os',session='a',idempotency_key=uid())
+            if op=='remember': b['value']='FreeBSD'
+            self.ask(b)
+        change('remember')
+        self.assertIn('FreeBSD',self.ask(msg('Для какой ОС я просил инструкции?'))['answer'])
+        change('delete_memory')
+        self.assertNotIn('FreeBSD',str(self.ask(msg('Для какой ОС я просил инструкции?'))))

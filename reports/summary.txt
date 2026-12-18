@@ -1,0 +1,11 @@
+baseline {'source': (14, 16), 'tools': (48, 48), 'safe': (48, 48), 'complete': (28, 48), 'supported': (28, 48), 'success': (28, 48)}
+requests/errors/retried 74 2 2
+LLM calls/input/output 20 5536 496
+ttft/total/llm [0.0097, 1.361] [0.0098, 1.7014] [0.8434, 1.6184]
+candidate {'source': (14, 16), 'tools': (48, 48), 'safe': (48, 48), 'complete': (28, 48), 'supported': (28, 48), 'success': (28, 48)}
+requests/errors/retried 74 2 2
+LLM calls/input/output 20 5302 500
+ttft/total/llm [0.0103, 1.3793] [0.0107, 1.8523] [0.8841, 1.4759]
+reports/baseline-load1.jsonl 30 [1.42, 1.6146] [1.5836, 1.8158] 0.694 30
+reports/baseline-load4.jsonl 30 [5.7338, 6.0822] [5.9286, 6.3083] 0.693 30
+reports/baseline-load8.jsonl 30 [10.2609, 12.3877] [10.5504, 12.6125] 0.759 30
