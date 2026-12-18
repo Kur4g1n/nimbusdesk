@@ -17,6 +17,11 @@ def health():
     with db() as d:
         assert d.execute("select count(*) from docs where vec <> '{}'").fetchone()[0]>0
         print('PostgreSQL + vectors OK')
+    if os.getenv('PROVIDER','local')!='local':
+        import provider
+        provider.settings([{'content':''}]*2,{'max_tokens':1})
+        print('Remote LLM configuration checked offline. No inference request.')
+        return
     with urlopen(LOCAL+'/api/tags',timeout=5) as r:
         models=[m for m in json.load(r)['models'] if m['name']==C['model']]
         print('LLM local',[(m['name'],m['digest']) for m in models])

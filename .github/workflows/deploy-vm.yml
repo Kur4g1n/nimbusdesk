@@ -1,0 +1,72 @@
+name: NimbusDesk
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy to VM after checks
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: nimbus3-vm
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify application with disposable PostgreSQL and no external model
+        run: |
+          set -euo pipefail
+          make .env build
+          docker compose up -d --wait db domain app
+          make seed test
+          python3 tools/summary.py
+  deploy:
+    needs: verify
+    if: inputs.deploy && github.repository == 'Kur4g1n/nimbusdesk' && github.ref == 'refs/heads/main'
+    environment: nimbus-vm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compute index and deploy over verified SSH
+        env:
+          NIMBUS_SSH_KEY: ${{ secrets.NIMBUS_SSH_KEY }}
+          NIMBUS_SSH_USER: ${{ secrets.NIMBUS_SSH_USER }}
+          NIMBUS_HOST_KEY: ${{ vars.NIMBUS_HOST_KEY }}
+          NIMBUS_VM_IP: ${{ vars.NIMBUS_VM_IP }}
+          NIMBUS_HOSTNAME: ${{ vars.NIMBUS_HOSTNAME }}
+          NIMBUS_SSH_PORT: ${{ vars.NIMBUS_SSH_PORT || '22' }}
+          NIMBUS_DEPLOY_DIR: ${{ vars.NIMBUS_DEPLOY_DIR || 'nimbusdesk' }}
+          NIMBUS_PORT: ${{ vars.NIMBUS_PORT || '18763' }}
+          INDEX_MODE: ${{ vars.NIMBUS_INDEX_MODE || 'sync' }}
+          INDEX_FILE: ${{ vars.NIMBUS_INDEX_FILE }}
+          INDEX_SHA256: ${{ vars.NIMBUS_INDEX_SHA256 }}
+          CONFIG: ${{ vars.NIMBUS_CONFIG || 'baseline' }}
+          DB_PASSWORD: ${{ secrets.NIMBUS_DB_PASSWORD }}
+          ALICE: ${{ secrets.NIMBUS_ALICE }}
+          ANTON: ${{ secrets.NIMBUS_ANTON }}
+          BORIS: ${{ secrets.NIMBUS_BORIS }}
+          OLGA: ${{ secrets.NIMBUS_OLGA }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          PROVIDER: ${{ vars.LLM_PROVIDER || 'local' }}
+          ALLOW_PAID: ${{ vars.ALLOW_PAID || 'disabled' }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_PATH: ${{ vars.LLM_PATH }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_API: ${{ vars.LLM_API || 'chat' }}
+          LLM_STREAM: ${{ vars.LLM_STREAM || 'true' }}
+          LLM_AUTH: ${{ vars.LLM_AUTH || 'bearer' }}
+          LLM_EXTRA_JSON: ${{ vars.LLM_EXTRA_JSON }}
+          LLM_TOKEN_FIELD: ${{ vars.LLM_TOKEN_FIELD }}
+          LLM_MAX_TOKENS: ${{ vars.LLM_MAX_TOKENS || '96' }}
+          USD_INPUT: ${{ vars.USD_INPUT }}
+          USD_OUTPUT: ${{ vars.USD_OUTPUT }}
+        run: bash tools/runner.sh

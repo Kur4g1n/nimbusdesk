@@ -1,16 +1,13 @@
 import hashlib
 import json
-import math
 import os
-import re
 import uuid
-from collections import Counter
+from embedding import C, chunks, embed
 from pathlib import Path
 
 import psycopg
 from psycopg.types.json import Jsonb as J
 
-C = json.loads(Path('config.json').read_text())
 STATE = json.loads(Path('data/service_state.json').read_text())
 USERS = {u['user_id']: u for u in STATE['identities']}
 TOKENS = {os.environ[u.upper()]: u for u in USERS}
@@ -43,26 +40,6 @@ def init():
         """)
 
 
-def words(t):
-    return re.findall(r'[а-яёa-z0-9]+',t.lower())
-
-
-def embed(t):
-    # Sparse character vectors with shared coordinates for related concepts.
-    v = Counter()
-    for w in words(t):
-        if len(w)<3: continue
-        v[w] += 1
-        for i in range(len(w)-2):
-            v['#'+w[i:i+3]] += .45
-    for group in ('ос linux windows client система', 'инструкц формат style ответ',
-                  'private заметк личн', 'plan подписк тариф', 'сбой инцидент авари'):
-        if any(w.startswith(tuple(group.split())) for w in words(t)):
-            v['@'+group] += 2
-    norm = math.sqrt(sum(x*x for x in v.values())) or 1
-    return {w:x/norm for w,x in v.items()}
-
-
 def score(a,b):
     return sum(x*b.get(w,0) for w,x in a.items())
 
@@ -70,14 +47,11 @@ def score(a,b):
 def seed(d, path='data/knowledge.jsonl', table='docs'):
     raw = Path(path).read_bytes()
     with d.transaction():
+        d.execute(f'lock table {table} in share row exclusive mode')
         d.execute(f'delete from {table}')
-        for doc in map(json.loads,raw.splitlines()):
-            if doc['status']!='current': continue
-            for i in range(0,len(doc['text']),C['chunk']):
-                cid = f"{doc['document_id']}:{doc['version']}:{i}"
-                m = dict(doc,chunk_id=cid,index=digest(raw),text=doc['text'][i:i+C['chunk']])
-                d.execute(f'insert into {table} values(%s,%s,%s)',
-                          (cid,J(m),J(embed(m['title']+' '+m['text']))))
+        for m in chunks(raw):
+            d.execute(f'insert into {table} values(%s,%s,%s)',
+                      (m['chunk_id'], J(m), J(embed(m['title']+' '+m['text']))))
         d.execute('delete from vectors')
         for o,k,v,val in d.execute('select * from facts where val is not null'):
             d.execute('insert into vectors values(%s,%s,%s,%s)',(o,k,v,J(embed(k+' '+val))))

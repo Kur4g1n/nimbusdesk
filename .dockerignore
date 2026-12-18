@@ -1,5 +1,16 @@
 *
 !*.py
-!*.json
+!config.json
 !tools
 !data
+.env*
+.private/
+**/*.ragidx*
+
+.key
+.login
+
+.k
+.openrouter*
+**/__pycache__/
+**/*.pyc

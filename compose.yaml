@@ -1,5 +1,5 @@
 x-python: &python
-  image: nimbus3-app
+  image: ${APP_IMAGE:-nimbus3-app}
   environment: &common
     DB_PASSWORD: ${DB_PASSWORD}
     ALICE: ${ALICE}
@@ -19,7 +19,23 @@ services:
     environment:
       <<: *common
       CONFIG: ${CONFIG:-baseline}
-    ports: ["127.0.0.1:18763:8000"]
+      PROVIDER: ${PROVIDER:-local}
+      ALLOW_PAID: ${ALLOW_PAID:-disabled}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_PATH: ${LLM_PATH:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API: ${LLM_API:-chat}
+      LLM_AUTH: ${LLM_AUTH:-bearer}
+      LLM_STREAM: ${LLM_STREAM:-true}
+      LLM_EXTRA_JSON: ${LLM_EXTRA_JSON:-}
+      LLM_TOKEN_FIELD: ${LLM_TOKEN_FIELD:-}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      USD_INPUT: ${USD_INPUT:-}
+      USD_OUTPUT: ${USD_OUTPUT:-}
+    labels:
+      org.nimbusdesk.hostname: "${NIMBUS_HOSTNAME:-localhost}"
+    ports: ["127.0.0.1:${NIMBUS_PORT:-18763}:8000"]
     volumes: [./reports:/app/reports]
 
   model:

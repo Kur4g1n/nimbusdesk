@@ -12,7 +12,7 @@ from agent import run,now,remaining
 CONFIG=os.getenv('CONFIG','baseline')
 assert CONFIG in ('baseline','candidate')
 SLOTS=threading.BoundedSemaphore(C['parallel'])
-VERSION=digest(b''.join(p.read_bytes() for p in map(Path,['app.py','agent.py','domain.py','storage.py','bench.py']))+
+VERSION=digest(b''.join(p.read_bytes() for p in map(Path,['app.py','agent.py','domain.py','storage.py','embedding.py','provider.py','bench.py']))+
                Path('config.json').read_bytes()+Path('data/service_state.json').read_bytes())
 FIELDS={'message':['text'],'confirm_proposal':['proposal'],'remember':['memory_key','value'],
         'update_memory':['memory_key','value'],'delete_memory':['memory_key']}

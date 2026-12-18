@@ -37,3 +37,14 @@ gate: test summary
 	python3 tools/gate.py
 verify: test
 	$(RUN) client.py health
+
+INDEX_FILE ?= .private/knowledge.ragidx
+export INDEX_FILE INDEX_SHA256
+.PHONY: index-build index-export index-verify index-import
+index-build index-export:
+	@set -eu; umask 077; mkdir -p "$$(dirname "$$INDEX_FILE")"; \
+	tmp=$$(mktemp "$$INDEX_FILE.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	$(RUN) rag_index.py $(@:index-%=%) >"$$tmp"; mv "$$tmp" "$$INDEX_FILE"
+index-verify index-import:
+	@set -eu; : "$${INDEX_SHA256:?Provide trusted INDEX_SHA256}"; \
+	$(RUN) rag_index.py $(@:index-%=%) --sha256 "$$INDEX_SHA256" <"$$INDEX_FILE"

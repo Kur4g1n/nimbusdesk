@@ -2,6 +2,8 @@ import json
 import os
 import re
 import time
+import provider
+from urllib.request import HTTPRedirectHandler, build_opener
 from http.client import HTTPException
 from urllib.request import Request,urlopen
 from urllib.error import HTTPError
@@ -13,8 +15,19 @@ now = time.monotonic
 LOCAL = 'http://model:11434'
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
 def post(url,data,token,timeout):
     headers = {'Content-Type':'application/json'}
+    if url.startswith('https://'):
+        if token and os.getenv('LLM_AUTH')=='api-key':
+            headers['api-key']=token
+        elif token:
+            headers['Authorization']='Bearer '+token
+        return build_opener(NoRedirect).open(Request(url,json.dumps(data).encode(),headers),timeout=timeout)
     if token: headers['Authorization']='Bearer '+token
     return urlopen(Request(url,json.dumps(data).encode(),headers),timeout=timeout)
 
@@ -44,16 +57,16 @@ def draft(q):
 
 
 def generate(prompt,tr,start,emit):
-    remote = os.getenv('PROVIDER','local')=='openrouter'
+    mode = os.getenv('PROVIDER','local')
+    if mode not in ('local','openai','openrouter'): raise ValueError('provider')
+    remote = mode!='local'
     options = {k:C[k] for k in ('temperature','seed','max_tokens')}
     messages = [dict(role='system',content=C['prompt']),dict(role='user',content=prompt)]
     if remote:
         if os.getenv('ALLOW_PAID')!='approved': raise PermissionError()
-        model = os.environ['ROUTER_MODEL']
-        token = os.environ['OPENROUTER_API_KEY']
-        rates = [float(os.environ['USD_'+x]) for x in ('INPUT','OUTPUT')]
-        url = 'https://openrouter.ai/api/v1/chat/completions'
-        data = dict(model=model,messages=messages,stream=True,stream_options={'include_usage':True},**options)
+        options={'max_tokens':int(os.getenv('LLM_MAX_TOKENS') or C['max_tokens'])}
+        if not 1 <= options['max_tokens'] <= 32768: raise ValueError('token budget')
+        url,model,token,data=provider.settings(messages,options)
     else:
         model,token,url = C['model'],None,LOCAL+'/api/chat'
         data = dict(model=model,messages=messages,stream=True,options=dict(
@@ -62,22 +75,28 @@ def generate(prompt,tr,start,emit):
     for retry in range(C['attempts']):
         call = dict(model=model,options=options,retry=retry,state='error',usd=None,
                     reason='usage unavailable' if remote else 'local CPU')
+        call['provider']=mode
+        if remote: call.update(api=os.getenv('LLM_API','chat'),stream=data['stream'])
         tr['llm'].append(call)
         tick = now()
         try:
             with post(url,data,token,min(C['timeout'],remaining(start))) as response:
+                if remote and not data['stream']:
+                    text=provider.decode(json.load(response),call,False)
+                    if not text.strip(): raise ValueError('empty')
+                    call['ttft']=now()-tick
+                    emit(text)
+                    call['state']='done'
+                    return
                 for line in response:
                     remaining(start)
                     if remote:
-                        if not line.startswith(b'data: '): continue
-                        if line.strip()==b'data: [DONE]': break
-                        item = json.loads(line[6:])
-                        if 'error' in item: raise ValueError('provider')
-                        text = (item.get('choices') or [{}])[0].get('delta',{}).get('content') or ''
-                        if item.get('usage'):
-                            usage=item['usage']
-                            a,b=usage['prompt_tokens'],usage['completion_tokens']
-                            call.update(input=a,output=b,usd=(a*rates[0]+b*rates[1])/1e6,reason='estimated USD')
+                        if not line.startswith(b'data:'): continue
+                        raw=line[5:].strip()
+                        if raw==b'[DONE]': break
+                        item=json.loads(raw)
+                        text=provider.decode(item,call,True)
+                        if item.get('type')=='response.completed': break
                     else:
                         item=json.loads(line)
                         text=item.get('message',{}).get('content','')

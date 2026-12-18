@@ -3,3 +3,13 @@ __pycache__/
 .lecture/
 *.log
 .openrouter*
+.env.*
+.private/
+*.ragidx
+*.ragidx.*
+
+.key
+.login
+
+.k
+cache.json
