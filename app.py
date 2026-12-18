@@ -27,6 +27,7 @@ class API(Handler):
         start=now()
         space=os.getenv('SPACE','live')
         owner=space+'/'+u
+        if self.path=='/session': return self.reply({'user':u})
         if self.path=='/traces':
             rows=d.execute('select id,state,trace from requests where owner=%s order by ts desc limit 50',(owner,))
             return self.reply(rows.fetchall())

@@ -1,0 +1,30 @@
+{
+    admin off
+    persist_config off
+}
+{$NIMBUS_HOSTNAME} {
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        X-Frame-Options DENY
+        Cache-Control "no-store"
+        Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    }
+    request_body {
+        max_size 16KB
+    }
+    @api {
+        method POST
+        path /session /chat /traces
+    }
+    handle @api {
+        reverse_proxy app:8000 {
+            flush_interval -1
+        }
+    }
+    handle {
+        root * /srv
+        file_server
+    }
+}

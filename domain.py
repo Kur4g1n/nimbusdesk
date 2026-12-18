@@ -63,7 +63,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({'chunks':d.execute('select count(*) from docs').fetchone()[0]})
 
     def do_POST(self):
-        u = TOKENS.get(self.headers.get('Authorization','').removeprefix('Bearer '))
+        scheme, _, token = self.headers.get('Authorization','').partition(' ')
+        u = TOKENS.get(token) if scheme.lower()=='bearer' else None
         if not u: return self.reply({},401)
         try:
             n = int(self.headers['Content-Length'])

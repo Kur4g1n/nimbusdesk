@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NimbusDesk · Поддержка</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/chat.js"></script>
+<header><strong><span>☁</span> NimbusDesk</strong><div id="account" hidden><b id="name"></b> <button id="logout">Выйти</button></div></header>
+<main>
+<section id="login">
+<small>Служба поддержки</small>
+<h1>Вход в NimbusDesk</h1>
+<form id="auth">
+<label for="password">Пароль</label>
+<input id="password" type="password" required autocomplete="current-password" placeholder="Ваш токен доступа">
+<button class="primary">Войти</button>
+<p id="notice" role="alert"></p>
+</form>
+<p>Используйте персональный токен NimbusDesk. После обновления страницы потребуется войти снова.</p>
+</section>
+<section id="chat" hidden>
+<div class="row"><h1>Чат поддержки</h1><button id="reset">Новый диалог</button></div>
+<p>Учебный стенд. Проверяйте ответы по источникам и не отправляйте личные данные.</p>
+<div id="history" aria-live="polite"></div>
+<div id="actions">
+<button>Какой у нас тариф?</button>
+<button>Сейчас вход работает?</button>
+<button>Сколько дней хранится корзина на Team?</button>
+<button>Покажи T100</button>
+<button>Подготовь обращение про поиск файла</button>
+</div>
+<form id="send" class="row">
+<input required maxlength="1200" id="question" aria-label="Сообщение" placeholder="Задайте вопрос" autocomplete="off">
+<button class="primary">Отправить</button>
+</form>
+</section>
+</main>
+</html>

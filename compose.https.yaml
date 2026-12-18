@@ -1,0 +1,25 @@
+services:
+  edge:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      NIMBUS_HOSTNAME: ${NIMBUS_HOSTNAME:?Set NIMBUS_HOSTNAME}
+    volumes:
+      - ./tools/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./tools/web:/srv:ro
+      - certificates:/data
+      - caddy_config:/config
+  app:
+    restart: unless-stopped
+  domain:
+    restart: unless-stopped
+  model:
+    restart: unless-stopped
+  db:
+    restart: unless-stopped
+volumes:
+  certificates:
+  caddy_config:

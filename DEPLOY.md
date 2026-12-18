@@ -1,6 +1,6 @@
 # NimbusDesk на ВМ в Яндекс Облаке
 
-[Workflow](.github/workflows/deploy-vm.yml) предназначен для Kur4g1n/nimbusdesk. Только ручной запуск workflow_dispatch из main. GitHub выделяет временный Ubuntu runner. На ВМ нужны Python 3, Bash, tar, Docker Engine с Compose v2 и доступ пользователя SSH к Docker. Устанавливать runner на ВМ не требуется. Входящий SSH должен быть доступен runner на момент будущего деплоя. Настройки DNS, firewall, TLS и прокси workflow не меняет. API привязан к 127.0.0.1.
+[Workflow](.github/workflows/deploy-vm.yml) предназначен для Kur4g1n/nimbusdesk. Только ручной запуск workflow_dispatch из main. GitHub выделяет временный Ubuntu runner. На ВМ нужны Python 3, Bash, tar, Docker Engine с Compose v2 и доступ пользователя SSH к Docker. Устанавливать runner на ВМ не требуется. Runner подключается по SSH. Требуются sudo без пароля для Docker и открытые 80/443. Caddy получает сертификат, перенаправляет HTTP на HTTPS и проксирует POST /session, /chat, /traces. Прямой порт API привязан к 127.0.0.1. В браузере введите персональный Bearer-токен без префикса в поле «Пароль». После обновления страницы авторизация сбрасывается.
 
 ## Доверие к ВМ
 
