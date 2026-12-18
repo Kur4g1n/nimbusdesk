@@ -1,7 +1,11 @@
-/opt/homebrew/bin/docker-compose exec -T -e CONFIG=baseline app python tools/validate_data.py
-OK: 27 documents; 22 current; 4 identities; 48 scenarios.
-Fixture consistency only; application correctness and LLM quality are not evaluated.
-/opt/homebrew/bin/docker-compose exec -T -e CONFIG=baseline app python -m unittest -v
+test_atomic_rollback (test_index.IndexTransfer.test_atomic_rollback) ... ok
+test_corruption (test_index.IndexTransfer.test_corruption) ... ok
+test_roundtrip (test_index.IndexTransfer.test_roundtrip) ... ok
+test_cache (test_provider.ProviderTests.test_cache) ... ok
+test_conversion (test_provider.ProviderTests.test_conversion) ... ok
+test_json_chat (test_provider.ProviderTests.test_json_chat) ... ok
+test_responses (test_provider.ProviderTests.test_responses) ... ok
+test_stream_cost (test_provider.ProviderTests.test_stream_cost) ... ok
 test_busy (test_service.Contracts.test_busy) ... ok
 test_deleted_history (test_service.Contracts.test_deleted_history) ... ok
 test_faults (test_service.Contracts.test_faults) ... ok
@@ -18,6 +22,7 @@ test_note_priority (test_service.Contracts.test_note_priority) ... ok
 test_operator (test_service.Contracts.test_operator) ... ok
 test_partial (test_service.Contracts.test_partial) ... ok
 test_peer (test_service.Contracts.test_peer) ... ok
+test_plan (test_service.Contracts.test_plan) ... ok
 test_revision (test_service.Contracts.test_revision) ... ok
 test_router_locked (test_service.Contracts.test_router_locked) ... ok
 test_router_stream (test_service.Contracts.test_router_stream) ... ok
@@ -26,6 +31,6 @@ test_stale_and_owner (test_service.Contracts.test_stale_and_owner) ... ok
 test_tombstone (test_service.Contracts.test_tombstone) ... ok
 
 ----------------------------------------------------------------------
-Ran 22 tests in 1.331s
+Ran 31 tests in 1.064s
 
 OK

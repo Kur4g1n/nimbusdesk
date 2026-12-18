@@ -1,7 +1,7 @@
 {
-  "id": "68447d9d2d6f4341bb7ea13fa0a8ccc1",
+  "id": "b6ccce4f88e341ee9440d30fa687389b",
   "config": "baseline",
-  "version": "32629448d6331a2f",
+  "version": "e77d7c5d900267e1",
   "tools": [
     {
       "name": "get_account",
@@ -16,19 +16,32 @@
         "storage_used_gib": 480,
         "storage_limit_gib": 500
       },
-      "seconds": 0.006450779000033435
+      "seconds": 0.014582335000341118
     }
   ],
   "llm": [],
   "answer": "",
   "state": "error",
   "history": [],
-  "history_seconds": 0.004144809000024452,
+  "history_seconds": 0.003855648999888217,
   "memory": [],
-  "memory_seconds": 0.0007844599999771162,
+  "memory_seconds": 0.0022826000003988156,
+  "plan": [
+    [
+      "get_account",
+      {}
+    ],
+    [
+      "get_service_status",
+      {
+        "service_id": "auth"
+      }
+    ]
+  ],
   "error": "OverflowError",
   "reason": "Лимит или ошибка зависимости",
-  "seconds": 0.014123416000018096,
-  "client_seconds": 0.023256292000041867,
+  "seconds": 0.02747962900048151,
+  "usd": 0,
+  "client_seconds": 0.0464732330001425,
   "client_ttft": null
 }

@@ -1,3 +1,19 @@
+.DEFAULT_GOAL := help
+.PHONY: help install lint format web-check web-dev
+help:
+	@echo 'make install | lint | format | up | seed | health | test | faults | web-dev | down'
+install: web-check
+	uv sync --frozen --python 3.12
+lint: web-check
+	uv run --frozen ruff check .
+	uv run --frozen ruff format --check .
+format:
+	uv run --frozen ruff format .
+web-check:
+	node --check tools/web/chat.js
+web-dev: web-check
+	NIMBUS_HOSTNAME=http://:8080 $(DC) -f compose.yaml -f compose.https.yaml run --rm --no-deps -p 127.0.0.1:8080:8080 edge
+
 DC := $(shell command -v docker-compose || echo docker compose)
 CONFIG ?= baseline
 CONCURRENCY ?= 4
@@ -15,7 +31,7 @@ switch:
 seed:
 	$(RUN) app.py seed
 health:
-	$(RUN) client.py health
+	$(RUN) health.py --probe
 test:
 	$(RUN) tools/validate_data.py
 	$(RUN) -m unittest -v
@@ -29,13 +45,13 @@ clean:
 	$(DC) down -v
 .PHONY: rollback summary gate verify
 rollback:
-	sh tools/rollback.sh
+	$(RUN) rollback.py
 summary:
 	python3 tools/summary.py
 gate: test summary
 	python3 tools/gate.py
 verify: test
-	$(RUN) client.py health
+	$(RUN) health.py
 
 INDEX_FILE ?= .private/knowledge.ragidx
 export INDEX_FILE INDEX_SHA256
@@ -47,3 +63,7 @@ index-build index-export:
 index-verify index-import:
 	@set -eu; : "$${INDEX_SHA256:?Provide trusted INDEX_SHA256}"; \
 	$(RUN) rag_index.py $(@:index-%=%) --sha256 "$$INDEX_SHA256" <"$$INDEX_FILE"
+
+.PHONY: faults
+faults:
+	$(RUN) -m unittest -v $(addprefix test_service.Contracts.test_,model_retries partial faults schema plan lost_same_key lost_new_key limit)

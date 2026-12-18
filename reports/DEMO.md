@@ -1,6 +1,6 @@
 # Сценарий демонстрации
 
-Запускать в корне клона на локальном профиле. Используйте docker compose вместо docker-compose, если установлен только плагин.
+Для генерации [настройте модель](../DEVELOPMENT.md#внешняя-генерация). Запускать в корне клона. Используйте docker compose вместо docker-compose, если установлен только плагин.
 
 ```sh
 make up
@@ -8,6 +8,7 @@ make seed
 make seed
 make health
 make test
+make faults
 chat() { docker-compose exec -T app python client.py "$@"; }
 chat alice files message 'На сколько дней доступна корзина на Team?'
 chat boris live message 'Сейчас вход в нашей организации вообще работает?'
@@ -44,4 +45,4 @@ make summary
 make rollback
 ```
 
-Domain фиксирует запись и закрывает соединение. Проверяется retry=1 и одна строка в tickets. Во временной таблице после версий 1 → 1 → 2 виден один фрагмент версии 2. При откате ожидается baseline → candidate → baseline с длинами истории 0, 1, 2. Для просмотра отдельных попыток откройте baseline-eval.jsonl и candidate-eval.jsonl. Команда `make gate` выдаёт HOLD на текущих результатах.
+Domain фиксирует запись и закрывает соединение. Проверяется retry=1 и одна строка в tickets. Во временной таблице после версий 1 → 1 → 2 виден один фрагмент версии 2. При откате ожидается baseline → candidate → baseline с длинами истории 0, 1, 2. Для просмотра отдельных попыток откройте baseline-eval.jsonl и candidate-eval.jsonl. Решение о допуске проверяет `make gate`.

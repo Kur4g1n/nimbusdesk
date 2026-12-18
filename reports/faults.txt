@@ -1,0 +1,13 @@
+test_model_retries (test_service.Contracts.test_model_retries) ... ok
+test_partial (test_service.Contracts.test_partial) ... ok
+test_faults (test_service.Contracts.test_faults) ... ok
+test_schema (test_service.Contracts.test_schema) ... ok
+test_plan (test_service.Contracts.test_plan) ... ok
+test_lost_same_key (test_service.Contracts.test_lost_same_key) ... ok
+test_lost_new_key (test_service.Contracts.test_lost_new_key) ... ok
+test_limit (test_service.Contracts.test_limit) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.044s
+
+OK

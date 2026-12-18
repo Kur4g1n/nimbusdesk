@@ -20,14 +20,22 @@
 </section>
 <section id="chat" hidden>
 <div class="row"><h1>Чат поддержки</h1><button id="reset">Новый диалог</button></div>
-<p>Учебный стенд. Проверяйте ответы по источникам и не отправляйте личные данные.</p>
-<div id="history" aria-live="polite"></div>
+<details id="memory">
+<summary>Память между диалогами</summary>
+<form class="row" id="preferences">
+<label for="os">ОС для инструкций</label>
+<input id="os" placeholder="Например, Linux" maxlength="80" required autocomplete="off">
+<button>Сохранить</button>
+<button type="button" id="forget">Удалить</button>
+</form>
+</details>
+<div id="history" role="log" aria-label="Переписка"></div>
 <div id="actions">
-<button>Какой у нас тариф?</button>
-<button>Сейчас вход работает?</button>
-<button>Сколько дней хранится корзина на Team?</button>
-<button>Покажи T100</button>
-<button>Подготовь обращение про поиск файла</button>
+<button>Пройдёт ли файл 1500 МиБ на нашем тарифе?</button>
+<button>Есть ли сбой входа в нашем регионе?</button>
+<button>Доступен ли нам SAML SSO?</button>
+<button>Поиск не работает. Есть сбой и что с T100?</button>
+<button>Проверь сбой загрузки и подготовь обращение</button>
 </div>
 <form id="send" class="row">
 <input required maxlength="1200" id="question" aria-label="Сообщение" placeholder="Задайте вопрос" autocomplete="off">

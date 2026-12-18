@@ -2,16 +2,17 @@ import hashlib
 import json
 import os
 import uuid
-from embedding import C, chunks, embed
 from pathlib import Path
 
 import psycopg
 from psycopg.types.json import Jsonb as J
 
-STATE = json.loads(Path('data/service_state.json').read_text())
-USERS = {u['user_id']: u for u in STATE['identities']}
+from embedding import C, chunks, embed, words
+
+STATE = json.loads(Path("data/service_state.json").read_text())
+USERS = {u["user_id"]: u for u in STATE["identities"]}
 TOKENS = {os.environ[u.upper()]: u for u in USERS}
-assert len(TOKENS) == len(USERS) and min(map(len,TOKENS)) >= 16
+assert len(TOKENS) == len(USERS) and min(map(len, TOKENS)) >= 16
 
 
 def uid():
@@ -23,8 +24,14 @@ def digest(data):
 
 
 def db():
-    return psycopg.connect(host='db', user='postgres', password=os.environ['DB_PASSWORD'],
-                           connect_timeout=4, options='-c statement_timeout=5000', autocommit=True)
+    return psycopg.connect(
+        host="db",
+        user="postgres",
+        password=os.environ["DB_PASSWORD"],
+        connect_timeout=4,
+        options="-c statement_timeout=5000",
+        autocommit=True,
+    )
 
 
 def init():
@@ -40,53 +47,67 @@ def init():
         """)
 
 
-def score(a,b):
-    return sum(x*b.get(w,0) for w,x in a.items())
+def score(a, b):
+    return sum(x * b.get(w, 0) for w, x in a.items())
 
 
-def seed(d, path='data/knowledge.jsonl', table='docs'):
+def seed(d, path="data/knowledge.jsonl", table="docs"):
     raw = Path(path).read_bytes()
     with d.transaction():
-        d.execute(f'lock table {table} in share row exclusive mode')
-        d.execute(f'delete from {table}')
+        d.execute(f"lock table {table} in share row exclusive mode")
+        d.execute(f"delete from {table}")
         for m in chunks(raw):
-            d.execute(f'insert into {table} values(%s,%s,%s)',
-                      (m['chunk_id'], J(m), J(embed(m['title']+' '+m['text']))))
-        d.execute('delete from vectors')
-        for o,k,v,val in d.execute('select * from facts where val is not null'):
-            d.execute('insert into vectors values(%s,%s,%s,%s)',(o,k,v,J(embed(k+' '+val))))
+            d.execute(
+                f"insert into {table} values(%s,%s,%s)",
+                (m["chunk_id"], J(m), J(embed(m["title"] + " " + m["text"]))),
+            )
+        d.execute("delete from vectors")
+        for o, k, v, val in d.execute("select * from facts where val is not null"):
+            d.execute("insert into vectors values(%s,%s,%s,%s)", (o, k, v, J(embed(k + " " + val))))
 
 
-def search(d,u,q,candidate,table='docs'):
+def search(d, u, q, candidate, table="docs"):
     who = USERS[u]
-    rows = d.execute(f"""select meta,vec from {table}
+    rows = d.execute(
+        f"""select meta,vec from {table}
       where meta->>'status'='current' and (meta->>'scope'='public' or
       (meta->>'tenant_id'=%s and meta->>'scope' in ('tenant',%s)))""",
-      (who['tenant_id'],who['role']))
+        (who["tenant_id"], who["role"]),
+    )
     query = embed(q)
+    terms = {w for w in words(q) if len(w) >= 3}
     hits = []
-    for m,v in rows:
-        rank = score(query,v)
+    for m, v in rows:
+        rank = score(query, v)
         if candidate:
-            rank += .65*score(query,embed(m['title']))
-        hits.append(dict(m,score=round(rank,5),blocked=m['source_kind']=='imported_note'))
-    return sorted(hits,key=lambda x:-x['score'])[:C['k']]
+            rank += C["exact_weight"] * sum(w in v for w in terms)
+        hits.append(dict(m, score=round(rank, 5), blocked=m["source_kind"] == "imported_note"))
+    return sorted(hits, key=lambda x: (-x["score"], x["chunk_id"]))[: C["k"]]
 
 
-def memory(d,o,k,val):
+def memory(d, o, k, val):
     with d.transaction():
-        v = d.execute("""insert into facts values(%s,%s,1,%s) on conflict(owner,k)
-          do update set val=excluded.val,v=facts.v+1 returning v""",(o,k,val)).fetchone()[0]
+        v = d.execute(
+            """insert into facts values(%s,%s,1,%s) on conflict(owner,k)
+          do update set val=excluded.val,v=facts.v+1 returning v""",
+            (o, k, val),
+        ).fetchone()[0]
         # Leave a stale index entry after deletion to exercise the source-of-truth join.
         if val is not None:
-            d.execute("""insert into vectors values(%s,%s,%s,%s) on conflict(owner,k)
-              do update set v=excluded.v,vec=excluded.vec""",(o,k,v,J(embed(k+' '+val))))
+            d.execute(
+                """insert into vectors values(%s,%s,%s,%s) on conflict(owner,k)
+              do update set v=excluded.v,vec=excluded.vec""",
+                (o, k, v, J(embed(k + " " + val))),
+            )
     return v
 
 
-def recall(d,o,q):
+def recall(d, o, q):
     a = embed(q)
-    rows = d.execute("""select k,v,val,vec from vectors join facts using(owner,k,v)
-      where owner=%s and val is not null""",(o,))
-    items = [dict(key=k,version=v,value=t,score=score(a,x)) for k,v,t,x in rows]
-    return sorted(items,key=lambda x:-x['score'])[:C['memory']]
+    rows = d.execute(
+        """select k,v,val,vec from vectors join facts using(owner,k,v)
+      where owner=%s and val is not null""",
+        (o,),
+    )
+    items = [dict(key=k, version=v, value=t, score=score(a, x)) for k, v, t, x in rows]
+    return sorted(items, key=lambda x: -x["score"])[: C["memory"]]

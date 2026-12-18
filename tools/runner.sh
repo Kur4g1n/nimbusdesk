@@ -27,7 +27,7 @@ if [[ $INDEX_MODE == sync ]]; then
     remote "umask 077; cat > $release/knowledge.ragidx" < "$tmp/knowledge.ragidx"
     remote "umask 077; cat > $release/cache.json" < "$tmp/cache.json"
 elif [[ $INDEX_MODE != import ]]; then exit 2; fi
-git archive HEAD Dockerfile .dockerignore compose.yaml compose.https.yaml config.json '*.py' data tools |
+git archive HEAD Dockerfile pyproject.toml uv.lock .dockerignore compose.yaml compose.https.yaml config.json '*.py' data tools |
     remote "umask 077; tar -xf - -C $release"
 # Send JSON values through stdin only, never through ssh arguments.
 python3 - <<'PY' | remote "cd $release && python3 tools/receive.py"

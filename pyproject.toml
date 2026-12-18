@@ -1,0 +1,12 @@
+[project]
+name = "nimbusdesk"
+version = "0.1.0"
+requires-python = ">=3.11,<3.14"
+dependencies = ["psycopg[binary]==3.2.9", "typing-extensions==4.13.2"]
+
+[dependency-groups]
+dev = ["ruff==0.11.12"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["tools/validate_data.py"]

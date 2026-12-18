@@ -1,67 +1,32 @@
-# NimbusDesk · ДЗ 3 по MLOps
+# NimbusDesk
 
-[Условие](https://github.com/KissOfTheVoid/mlops-hw-3-base/blob/bc7cb1af0922c35d6da45e389a0636fc8edb159053c933e06f5449040495b0a2/ASSIGNMENT.md) · [Отчёт](reports/REPORT.md) · [Протокол](reports/protocol.md) · [Живая демонстрация](reports/DEMO.md)
+[Открыть чат](https://nimbusdesk.aekargopolov-hse.ru/) · [Отчёт по ДЗ 3](reports/REPORT.md) · [Демонстрация](reports/DEMO.md) · [Замеры и трассы](reports/)
 
-Учебный стенд с внешним OpenAI-совместимым API. Отчёт относится к предыдущему эксперименту с Qwen в коммите fd6ed11. Переносить его метрики на Luna нельзя.
+Введите выданный токен в поле «Пароль». Спросите «Пройдёт ли файл 1500 МиБ на нашем тарифе?». Помощник проверит тариф, найдёт инструкцию и покажет источники. В разделе «Память между диалогами» сохраните Linux, откройте новый диалог и спросите, для какой ОС нужны инструкции.
 
-[Перенос индекса и ручной деплой на ВМ в Яндекс Облаке](DEPLOY.md)
+## Как повторить проверку
 
-## GitHub Actions
-
-В Kur4g1n/nimbusdesk откройте Actions → NimbusDesk → Run workflow на main. По умолчанию выполняются только проверки на временном GitHub-hosted runner без доступа к секретам ВМ. Для развёртывания отдельно включите deploy. После успешной проверки задание deploy читает переменные и секреты из окружения nimbus-vm. Публикация коммита не запускает деплой.
-
-Файл `.env` нужен только при локальном запуске из каталога с Makefile и compose.yaml. Git и Docker исключают его. ВМ получает параметры по SSH от runner. Локальные файлы с учётными данными и индексом для Actions не нужны.
-
-## Запуск из клона
-
-Нужны Docker с Compose, Make и Python 3.10+ на хосте. Поддерживаются docker-compose и docker compose. Проверено с Colima на ARM64, 4 vCPU, 8 ГиБ RAM, без GPU. Если используется установленная Colima, сначала выполните `colima start`. При первом запуске скачиваются образы Docker. На хосте нет Python-зависимостей проекта.
+В корне клона нужны Docker с Compose, Make и Python 3.11+. Первый запуск создаст локальный `.env`.
 
 ```sh
-make up
-make seed
-make health
-make test
-docker-compose exec -T app python client.py alice demo message 'Какой у нас тариф?'
+make up && make seed && make health
+make test       # все проверки без ключа модели
+make faults     # только управляемые сбои
+make summary    # пересчёт сохранённых результатов
+make gate       # тесты и решение о выпуске
 ```
 
-Если доступен только плагин Compose, в примерах CLI пишите `docker compose`. Make сам выбирает вариант. Первый запуск создаёт локальный .env с правами 600 и случайными DB_PASSWORD, ALICE, ANTON, BORIS, OLGA. Храните его до удаления тома PostgreSQL. Порт приложения привязан к 127.0.0.1:18763. Прочие сервисы доступны внутри Compose. При изменении исходников повторите make up. Команда make seed атомарно пересобирает документы и векторы памяти, сохраняет факты, диалоги и обращения. Начальные справочники и тикеты читает domain из файла в образе. При изменении данных нужна также пересборка.
-
-- `make down` останавливает стенд и оставляет данные.
-- `make clean` удаляет контейнеры и тома nimbus3, включая PostgreSQL со всеми обращениями. Файлы reports и .env остаются.
-- `make switch CONFIG=candidate` меняет конфигурацию запущенного приложения. Для возврата выполните `make switch CONFIG=baseline`. Не переключайте приложение во время оценки, поскольку bench работает через exec.
-- `make rollback` демонстрирует переход туда и обратно с проверкой трёх реплик одного диалога. Выполняется на локальном профиле.
-
-## API и трассы
-
-POST /chat принимает Authorization Bearer с токеном из окружения и JSON с обязательными session, idempotency_key, operation. Пример тела:
-
-```json
-{"session":"s1","idempotency_key":"example-1","operation":"message","text":"Покажи T100"}
-```
-
-Операции message требуют text, remember и update_memory принимают memory_key и value, delete_memory принимает memory_key, confirm_proposal принимает proposal из предыдущего end. Явное сохранение делается через API или CLI. Текстовое «да» ничего не создаёт. При повторе ключа владельца с тем же телом возвращается JSON предыдущего результата и replay=true. Изменённое тело или параллельный запрос в занятый диалог дают 409. Переполнение пула даёт 429.
-
-SSE start содержит ID, text передаёт строку, end содержит итоговую трассу с состоянием done или error. При отмене см. POST /traces с пустым объектом. Для просмотра используйте `docker-compose exec -T app python client.py alice s traces`, добавьте ID для подробностей. Доступны последние 50 собственных запросов. Снимки рассчитаны только на учебные данные, не вводите секреты в чат. Полная запись запроса хранится в PostgreSQL. CLI берёт идентичность из окружения контейнера и подходит только доверенному владельцу стенда.
-
-## Эксперименты
+Для чата и новых замеров [настройте модель](DEVELOPMENT.md#внешняя-генерация). С разрешённой оплатой следующие команды расходуют квоту и перезаписывают одноимённые замеры.
 
 ```sh
-make verify
+make up && make health
 make dev
 make eval CONFIG=baseline
 make eval CONFIG=candidate
-for n in 1 4 8; do make load CONFIG=baseline CONCURRENCY=$n; done
-python3 tools/show.py reports/*-eval.jsonl
-make summary
-make gate
+for n in 1 4 8; do make load CONFIG=candidate CONCURRENCY=$n; done
+make rollback
 ```
 
-Команды оценки и нагрузки **перезаписывают** соответствующие JSONL в reports. Сохраните копию при необходимости. Каждый запуск создаёт отдельные тестовые пространства в PostgreSQL. Bench запускает тот же HTTP-обработчик в дочернем процессе с заданной конфигурацией. Для генерации требуется настроенный внешний API. Прогоны расходуют квоту. Перед summary проверьте вручную смысловые оценки в reports/review.tsv по новым ответам. При изменении ответов summary остановится и выведет новый хеш. После проверки обновите соответствующее поле reports/review-hashes.json. Уровень нагрузки должен быть положительным. Для допуска candidate дополнительно прогоните три уровня с CONFIG=candidate. На сохранённых данных make gate ожидаемо возвращает ненулевой код.
+Перед повторным подсчётом [проверьте новые ответы](DEVELOPMENT.md#эксперименты). `make web-dev` открывает локальный стенд на http://127.0.0.1:8080 (нужен Node.js). `make down` сохраняет данные. **`make clean` удаляет том PostgreSQL проекта со всеми диалогами и обращениями.**
 
-## Внешняя генерация
-
-[Полная таблица параметров](DEPLOY.md#модель). Для Docker Compose задайте PROVIDER=openai, LLM_BASE_URL=https://routerai.ru/api/v1, LLM_MODEL=openai/gpt-6-luna, LLM_MAX_TOKENS=800 и при согласованном бюджете ALLOW_PAID=approved. Передайте LLM_API_KEY через окружение, затем выполните make up. Во время проверки без ключа оставьте ALLOW_PAID=disabled. Работа с API учётных записей и контрактные тесты не требуют модели.
-
-## Материалы
-
-Использованы [база задания](https://github.com/KissOfTheVoid/mlops-hw-3-base) и [лекция Евгения Чернова по Compose](https://github.com/aesedeu/mlops-course/tree/c32c424a4ff86bd42e31e374ab5bc4f829584e57/03_compose_mlops). Из docker-compose.yml и Makefile лекции адаптированы YAML anchors для общего окружения, зависимость от готовности PostgreSQL, постоянные тома и команды управления жизненным циклом. Вместо отдельного стека мониторинга для этого небольшого корпуса используется просмотрщик трасс в CLI.
+[Разработка и CLI](DEVELOPMENT.md) · [Деплой](DEPLOY.md) · [Условие](https://github.com/KissOfTheVoid/mlops-hw-3-base/blob/bc7cb1af0922c35d6da45e389a0636fc8edb159053c933e06f5449040495b0a2/ASSIGNMENT.md)

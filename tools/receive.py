@@ -1,8 +1,9 @@
 """Read environment over the authenticated SSH channel without shell evaluation."""
+
 import json
 import os
 import sys
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     env = json.load(sys.stdin)
-    os.execve('/bin/bash', ['bash','tools/deploy-vm.sh'], {**os.environ, **env})
+    os.execve("/bin/bash", ["bash", "tools/deploy-vm.sh"], {**os.environ, **env})

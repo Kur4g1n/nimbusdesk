@@ -21,7 +21,7 @@ dc up -d --wait db
 dc run --rm -T --no-deps app python rag_index.py import --sha256 "$INDEX_SHA256" <"$INDEX_FILE"
 dc up -d --wait --no-deps domain app
 for attempt in {1..15}; do
-    if dc exec -T app python client.py health; then
+    if dc exec -T app python health.py; then
         dc up -d --no-deps edge
         for check in {1..30}; do
             if curl --silent --fail --resolve "$NIMBUS_HOSTNAME:443:127.0.0.1" "https://$NIMBUS_HOSTNAME/" | grep -q NimbusDesk; then

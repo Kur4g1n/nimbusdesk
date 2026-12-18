@@ -22,10 +22,11 @@ jobs:
       - name: Verify application with disposable PostgreSQL and no external model
         run: |
           set -euo pipefail
-          make .env build
+          make web-check .env build
           docker compose up -d --wait db domain app
           make seed test
           python3 tools/summary.py
+          python3 tools/gate.py
   deploy:
     needs: verify
     if: inputs.deploy && github.repository == 'Kur4g1n/nimbusdesk' && github.ref == 'refs/heads/main'
