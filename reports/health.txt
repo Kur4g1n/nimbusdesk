@@ -1,4 +1,0 @@
-app {'chunks': 22}
-domain {'chunks': 22}
-PostgreSQL + vectors OK
-LLM OK openai/gpt-6-luna USD 6.526000000000001e-05

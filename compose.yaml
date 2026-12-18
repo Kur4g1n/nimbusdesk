@@ -12,10 +12,10 @@ name: nimbus3
 services:
   domain:
     <<: *python
-    command: python domain.py
+    command: python -m backend.domain
   app:
     <<: *python
-    command: python app.py
+    command: python -m backend.api
     environment:
       <<: *common
       CONFIG: ${CONFIG:-baseline}

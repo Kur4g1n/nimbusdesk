@@ -1,6 +1,6 @@
 services:
   app:
-    command: python demo.py
+    command: python -m experiments.demo
     environment:
       ALLOW_PAID: disabled
       LLM_MODEL: "Имитатор LLM"
@@ -13,5 +13,5 @@ services:
     environment:
       NIMBUS_HOSTNAME: http://:8080
     volumes:
-      - ./tools/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./tools/web:/srv:ro
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./frontend/public:/srv:ro

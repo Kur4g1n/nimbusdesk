@@ -5,8 +5,19 @@ requires-python = ">=3.11,<3.14"
 dependencies = ["psycopg[binary]==3.2.9", "typing-extensions==4.13.2"]
 
 [dependency-groups]
-dev = ["ruff==0.11.12"]
+dev = [
+    "black==25.1.0",
+    "ruff==0.11.12",
+]
 
 [tool.ruff]
 line-length = 100
 extend-exclude = ["tools/validate_data.py"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+force-exclude = 'tools/validate_data\.py'
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

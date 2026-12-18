@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NimbusDesk · Поддержка</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/chat.js"></script>
+<header><strong><span>☁</span> NimbusDesk</strong><div id="account" hidden><b id="name"></b> <button id="logout">Выйти</button></div></header>
+<main>
+<section id="login">
+<h1>Вход в NimbusDesk</h1>
+<form id="auth">
+<label for="password">Пароль</label>
+<input id="password" type="password" required autocomplete="current-password" placeholder="Ваш токен доступа">
+<button class="primary">Войти</button>
+<p id="notice" role="alert"></p>
+</form>
+</section>
+<section id="chat" hidden>
+<div class="row"><h1>Чат поддержки</h1><button id="reset">Новый диалог</button></div>
+<div id="history" role="log" aria-label="Переписка"></div>
+<div id="actions">
+<button>Пройдёт ли файл 1500 МиБ на нашем тарифе?</button>
+<button>Есть ли сбой входа в нашем регионе?</button>
+<button>Доступен ли нам SAML SSO?</button>
+<button>Поиск не работает. Есть сбой и что с T100?</button>
+<button>О чём я спрашивал в прошлом диалоге?</button>
+</div>
+<form id="send" class="row">
+<input required maxlength="1200" id="question" aria-label="Сообщение" placeholder="Задайте вопрос или напишите «Запомни…»" autocomplete="off">
+<button class="primary">Отправить</button>
+</form>
+</section>
+</main>
+</html>

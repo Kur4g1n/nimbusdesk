@@ -22,11 +22,9 @@ jobs:
       - name: Verify application with disposable PostgreSQL and no external model
         run: |
           set -euo pipefail
-          make web-check .env build
+          make install lint web-test .env build
           docker compose up -d --wait db domain app
-          make seed test
-          python3 tools/summary.py
-          python3 tools/gate.py
+          make seed gate
   deploy:
     needs: verify
     if: inputs.deploy && github.repository == 'Kur4g1n/nimbusdesk' && github.ref == 'refs/heads/main'
@@ -69,4 +67,4 @@ jobs:
           LLM_TOKEN_FIELD: ${{ vars.LLM_TOKEN_FIELD }}
           LLM_MAX_TOKENS: ${{ vars.LLM_MAX_TOKENS || '600' }}
           CURRENCY_RATE: ${{ vars.CURRENCY_RATE || '1' }}
-        run: bash tools/runner.sh
+        run: bash deploy/runner.sh

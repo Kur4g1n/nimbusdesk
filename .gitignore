@@ -22,3 +22,4 @@ node_modules/
 /reports/limit.json
 
 *.mp4
+/reports/*-dev.jsonl

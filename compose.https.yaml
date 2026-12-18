@@ -8,8 +8,8 @@ services:
     environment:
       NIMBUS_HOSTNAME: ${NIMBUS_HOSTNAME:?Set NIMBUS_HOSTNAME}
     volumes:
-      - ./tools/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./tools/web:/srv:ro
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./frontend/public:/srv:ro
       - certificates:/data
       - caddy_config:/config
   app:

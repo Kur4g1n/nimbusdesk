@@ -1,0 +1,6 @@
+{
+  "name": "nimbusdesk-web",
+  "private": true,
+  "type": "module",
+  "devDependencies": { "@biomejs/biome": "1.9.4" }
+}
