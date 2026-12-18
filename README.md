@@ -1,6 +1,6 @@
 # NimbusDesk
 
-[Открыть чат](https://nimbusdesk.aekargopolov-hse.ru/) · [Отчёт по ДЗ 3](reports/REPORT.md) · [Демонстрация](reports/DEMO.md) · [Замеры и трассы](reports/)
+[Открыть чат](https://nimbusdesk.aekargopolov-hse.ru/) · [Отчёт по ДЗ 3](reports/REPORT.md) · [Видео · 1 мин 29 с](reports/demo.mp4) · [Сценарий](reports/DEMO.md) · [Замеры и трассы](reports/)
 
 Введите выданный токен в поле «Пароль». Спросите «Пройдёт ли файл 1500 МиБ на нашем тарифе?». Помощник проверит тариф, найдёт инструкцию и покажет источники. В разделе «Память между диалогами» сохраните Linux, откройте новый диалог и спросите, для какой ОС нужны инструкции.
 
@@ -27,6 +27,6 @@ for n in 1 4 8; do make load CONFIG=candidate CONCURRENCY=$n; done
 make rollback
 ```
 
-Перед повторным подсчётом [проверьте новые ответы](DEVELOPMENT.md#эксперименты). `make web-dev` открывает локальный стенд на http://127.0.0.1:8080 (нужен Node.js). `make down` сохраняет данные. **`make clean` удаляет том PostgreSQL проекта со всеми диалогами и обращениями.**
+Перед повторным подсчётом [проверьте новые ответы](DEVELOPMENT.md#эксперименты). `make web-dev` запускает локальный стенд на http://127.0.0.1:8080 (нужен Node.js). `make down` сохраняет данные. **`make clean` удаляет том PostgreSQL проекта со всеми диалогами и обращениями.**
 
 [Разработка и CLI](DEVELOPMENT.md) · [Деплой](DEPLOY.md) · [Условие](https://github.com/KissOfTheVoid/mlops-hw-3-base/blob/bc7cb1af0922c35d6da45e389a0636fc8edb159053c933e06f5449040495b0a2/ASSIGNMENT.md)
