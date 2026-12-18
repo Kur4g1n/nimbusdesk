@@ -23,12 +23,12 @@ services:
     volumes: [./reports:/app/reports]
 
   model:
-    image: ollama/ollama:0.6.8
+    image: ollama/ollama:0.6.8@sha256:50ab2378567a62b811a2967759dd91f254864c3495cbe50576bd8a85bc6edd56
     volumes: [weights:/root/.ollama]
     environment:
       OLLAMA_NUM_PARALLEL: 1
   db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:16bc17c64a573ef34162af9298258d1aec548232985b33ed7b1eac33ba35c229
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes: [pg:/var/lib/postgresql/data]

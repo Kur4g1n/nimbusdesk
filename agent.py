@@ -21,6 +21,8 @@ def post(url,data,token,timeout):
 
 def plan(q):
     t = q.lower()
+    if re.search(r'\bnote-\d+',t):
+        return [('search_knowledge',dict(query=q))]
     ticket = re.search(r'\bT[0-9A-F]+\b',q.upper())
     if ticket: return [('get_ticket',dict(ticket_id=ticket[0]))]
     if re.search('заметк|памят|просил|запомн',t) and 'note-' not in t: return []
@@ -107,7 +109,9 @@ def run(d,u,space,b,tr,start,emit,lose=False):
     o,s=space+'/'+u,b['session']
     op=b['operation']
     def tool(name,args):
-        if len(tr['tools'])>=C['tools']: raise OverflowError()
+        remaining(start)
+        if len(tr['tools'])>=C['tools'] or any(x['name']==name and x['args']==args for x in tr['tools']):
+            raise OverflowError()
         validate(name,args)
         tick=now()
         span=dict(name=name,args=args,state='error',retry=0)
@@ -150,7 +154,7 @@ def run(d,u,space,b,tr,start,emit,lose=False):
         emit('Обращение '+result['ticket_id'])
         return
     q=b['text']
-    if re.search(r'(подготов|созда|оформ|состав|отправ).*(обращен|тикет|заявк)',q,re.I) or (row and re.search('измени|исправ|дополни',q,re.I)):
+    if not re.search(r'\bnote-\d+',q,re.I) and (re.search(r'(подготов|созда|оформ|состав|отправ).*(обращен|тикет|заявк)',q,re.I) or (row and re.search('измени|исправ|дополни',q,re.I))):
         proposal=uid()
         body=draft(q)
         if row and re.search('измени|исправ|дополни',q,re.I):
@@ -163,7 +167,9 @@ def run(d,u,space,b,tr,start,emit,lose=False):
     tick=now()
     history=d.execute("""select body->>'text',trace->>'answer' from requests
       where owner=%s and s=%s and state='done' and body->>'operation'='message'
-      order by ts desc limit %s""",(o,s,C['history'])).fetchall()
+      and ts > coalesce((select max(ts) from requests where owner=%s and
+        body->>'operation' in ('remember','update_memory','delete_memory')), '-infinity'::timestamptz)
+      order by ts desc limit %s""",(o,s,o,C['history'])).fetchall()
     tr['history']=[(a[:180],r[:220]) for a,r in reversed(history)]
     tr['history_seconds']=now()-tick
     tick=now()
@@ -173,7 +179,8 @@ def run(d,u,space,b,tr,start,emit,lose=False):
     ctx=[]
     calls=plan(q)
     if not calls:
-        emit('Сохранено: '+tr['memory'][0]['value'] if tr['memory'] else 'Нет доступной записи.')
+        hit=next((m for m in tr['memory'] if m['score']>0),None)
+        emit('Сохранено: '+hit['value'] if hit else 'Нет доступной записи.')
         return
     for name,args in calls:
         r=tool(name,args)
@@ -198,15 +205,16 @@ def run(d,u,space,b,tr,start,emit,lose=False):
     if ctx and not refs:
         emit(' '.join(ctx))
         return
-    if not ctx and not tr['memory'] and not history:
+    if not ctx and not history:
         emit('В доступных данных нет ответа. Уточните вопрос.')
         return
-    if ctx and ctx[0].startswith('Фактический'):
-        emit(ctx[0]+'\n')
+
     for item in tr['memory']:
         if not item['score'] or 'plan' in item['key']: continue
         ctx.append('Память '+item['key']+' '+item['value'])
     ctx.extend('История '+str(x) for x in reversed(tr['history']))
     prompt='\n'.join(ctx)[:C['input_chars']-len(q)-12]+'\nВопрос: '+q
     generate(prompt,tr,start,emit)
+    if ctx and ctx[0].startswith('Фактический'):
+        emit('\n'+ctx[0])
     if refs: emit('\nМатериалы: '+' '.join(refs))

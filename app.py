@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer
 
 from storage import C,db,init,seed,uid,J,digest
 from domain import Handler,SCHEMA
-from agent import run,now
+from agent import run,now,remaining
 
 CONFIG=os.getenv('CONFIG','baseline')
 assert CONFIG in ('baseline','candidate')
@@ -50,10 +50,12 @@ class API(Handler):
                 return self.reply(dict(tr,replay=True))
             tr=dict(id=rid,config=CONFIG,version=VERSION,tools=[],llm=[],answer='',state='running')
             def emit(text):
+                remaining(start)
                 self.event('text',text)
                 if text.strip(): tr.setdefault('ttft',now()-start)
                 tr['answer']+=text
             try:
+                self.connection.settimeout(5)
                 self.send_response(200)
                 self.send_header('Content-Type','text/event-stream')
                 self.end_headers()

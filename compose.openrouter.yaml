@@ -1,0 +1,9 @@
+services:
+  app:
+    environment:
+      PROVIDER: openrouter
+      ALLOW_PAID: ${ALLOW_PAID:-disabled}
+      ROUTER_MODEL: ${ROUTER_MODEL:?Set the approved model}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Supply locally via environment}
+      USD_INPUT: ${USD_INPUT:?USD per million input tokens}
+      USD_OUTPUT: ${USD_OUTPUT:?USD per million output tokens}
