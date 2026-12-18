@@ -232,6 +232,8 @@ def run(d, u, space, b, tr, start, emit, lose=False, *, event):
     event("model", dict(model=model, phase="plan"))
     parts = []
     payload = {"history": tr["history"], "draft": bool(row), "question": q}
+    if tr["memory"]:
+        payload["saved_topics"] = [m["key"] for m in tr["memory"]]
     change = memory_request(q)
     if change:
         payload = {"question": q}

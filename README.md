@@ -25,6 +25,8 @@ make up && make health
 make dev
 make eval CONFIG=baseline
 make eval CONFIG=candidate
+make personal CONFIG=candidate
+make judge
 for n in 1 4 8; do make load CONFIG=candidate CONCURRENCY=$n; done
 make rollback
 ```

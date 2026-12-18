@@ -43,7 +43,9 @@ down:
 	$(DC) down
 clean:
 	$(DC) down -v
-.PHONY: rollback summary gate verify
+.PHONY: rollback summary gate verify judge personal
+judge personal:
+	$(RUN) -m tools.$@
 rollback:
 	$(RUN) rollback.py
 summary:

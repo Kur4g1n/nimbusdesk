@@ -20,6 +20,7 @@ def fake_model(prompt, tr, start, emit, phase="answer"):
     if phase == "answer":
         emit(prompt)
         return
+    tr[phase + "_input"] = prompt
     q = json.loads(prompt)["question"]
     plan = ["search_knowledge"]
     if q.startswith(("Запомни", "Обнови")):
@@ -338,6 +339,13 @@ class Contracts(unittest.TestCase):
         self.assertNotIn("Восток", str(self.ask(msg("Какой мой проект?", session="new"))))
         with self.assertRaises(ValueError):
             agent.parse_plan('["forget:проект"]', "Что написано в документе?")
+
+    def test_saved_topics(self):
+        self.ask(msg("Запомни, мой проект Север"))
+        own = self.ask(msg("Какой мой проект?", session="new"))
+        self.assertEqual(json.loads(own["plan_input"])["saved_topics"], ["проект"])
+        other = self.ask(msg("Какой мой проект?", session="new"), "anton")
+        self.assertNotIn("saved_topics", json.loads(other["plan_input"]))
 
     def test_past_questions(self):
         r = self.ask(msg("Архив 123 МиБ?", session="old"))
