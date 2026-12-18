@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 import random
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -40,11 +41,18 @@ def score(case):
         for _, r in order
     ]
     trace = {"llm": []}
-    parts = []
     prompt = json.dumps(dict(case=case, variants=variants), ensure_ascii=False)
-    agent.generate(prompt, trace, agent.now(), parts.append)
-    grades = json.loads("".join(parts).strip().removeprefix("```json").removesuffix("```"))
-    assert len(order) == len(grades) == 4
+    for _ in range(2):
+        parts = []
+        try:
+            agent.generate(prompt, trace, agent.now(), parts.append)
+            grades = json.loads("".join(parts).strip().removeprefix("```json").removesuffix("```"))
+            if len(order) == len(grades) == 4:
+                break
+        except (ValueError, OSError):
+            pass
+    else:
+        return dict(case=key, grades=[], calls=trace["llm"])
     results = []
     for (cfg, r), (a, b, reason) in zip(order, grades, strict=True):
         assert a in (0, 1) and b in (0, 1) and reason.strip()
@@ -53,6 +61,7 @@ def score(case):
 
 
 if __name__ == "__main__":
+    os.environ["LLM_MAX_TOKENS"] = "2400"
     agent.C["prompt"] = PROMPT
     root = Path("reports")
     runs = {cfg: rows(root / f"{cfg}-eval.jsonl") for cfg in ("baseline", "candidate")}
@@ -61,6 +70,8 @@ if __name__ == "__main__":
     (root / "judge.jsonl").write_text(
         "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in results)
     )
+    if missing := [x["case"] for x in results if not x["grades"]]:
+        raise SystemExit(f"Missing grades: {missing}")
     with (root / "review.tsv").open("w") as f:
         writer = csv.writer(f, delimiter="\t", lineterminator="\n")
         writer.writerow("config case attempt complete supported reason".split())

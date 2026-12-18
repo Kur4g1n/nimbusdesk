@@ -226,6 +226,7 @@ def run(d, u, space, b, tr, start, emit, lose=False, *, event):
     tick = now()
     tr["memory"] = recall(d, o, q)
     tr["memory_seconds"] = now() - tick
+    details = []
     refs = []
     ctx = []
     model = os.getenv("LLM_MODEL")
@@ -254,6 +255,10 @@ def run(d, u, space, b, tr, start, emit, lose=False, *, event):
         name, args = calls[0]
         key = args["key"]
         value = None if name == "forget" else change[2].strip()
+        if value and change[1].lower() == "обнови":
+            replacement = re.fullmatch(re.escape(key) + r"\s+на\s+(.+)", value, re.I | re.S)
+            if replacement:
+                value = replacement[1]
         if value is None and key not in payload["keys"]:
             emit("У меня нет такой записи.")
             return
@@ -298,19 +303,25 @@ def run(d, u, space, b, tr, start, emit, lose=False, *, event):
                 ctx.append(ref + " " + m["text"])
         else:
             if name == "get_account":
+                details.append(f"Текущий тариф: {r['plan']}")
                 ctx.append(
                     f"Фактический тариф {r['plan']}, регион {r['region']}, занято {r['storage_used_gib']} из {r['storage_limit_gib']} ГиБ."
                 )
             elif name == "get_service_status":
-                ctx.append(
-                    f"{r['service_id']}/{r['region']}: {r['status']} {r['incident_id'] or ''} {r['description']}"
+                details.append(
+                    f"{r['service_id']}/{r['region']}: {r['status']} {r['incident_id'] or ''}".strip()
                 )
+                ctx.append(details[-1] + " " + r["description"])
             else:
                 ctx.append(f"{r['ticket_id']}: {r['status']}, {r['subject']}")
     if proposal_args:
         proposal = uid()
-        body = dict(proposal_args, subject=q[:80], description=q)
-        if row and row[1]["service_id"] == body["service_id"]:
+        edit = re.fullmatch(
+            r"(?:измени|замени|исправь)\s+(?:текст|описание|черновик)\s*:\s*(.+)", q, re.I | re.S
+        )
+        description = edit[1] if edit else q
+        body = dict(proposal_args, subject=description[:80], description=description)
+        if not edit and row and row[1]["service_id"] == body["service_id"]:
             body = dict(row[1], description=(row[1]["description"] + "\n" + q)[-1200:])
         d.execute(
             """insert into proposals values(%s,%s,%s,%s) on conflict(owner,s)
@@ -331,5 +342,7 @@ def run(d, u, space, b, tr, start, emit, lose=False, *, event):
     prompt = "\n".join(ctx)[: C["input_chars"] - len(q) - 12] + "\nВопрос: " + q
     event("model", dict(model=model, phase="answer"))
     generate(prompt, tr, start, emit)
+    if details:
+        emit("\n\n" + " · ".join(details))
     if refs:
         emit("\nМатериалы: " + " ".join(refs))

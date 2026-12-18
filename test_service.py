@@ -131,7 +131,10 @@ class Contracts(unittest.TestCase):
     def test_stale_and_owner(self):
         old = self.ask(msg("Создай обращение про поиск"))["proposal"]
         self.assertEqual(self.ask(self.confirm(old), "anton")["state"], "error")
-        self.ask(msg("Исправь опечатку"))
+        edited = self.ask(msg("Исправь текст: сбой при загрузке"))
+        self.assertNotIn("про поиск", edited["answer"])
+        self.assertIn("сбой при загрузке", edited["answer"])
+        self.assertNotEqual(edited["proposal"], old)
         self.assertEqual(self.ask(self.confirm(old))["state"], "error")
 
     def test_key(self):

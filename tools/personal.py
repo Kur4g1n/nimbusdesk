@@ -32,4 +32,4 @@ cases = {
 if __name__ == "__main__":
     with Path("reports/personal.jsonl").open("w") as f:
         for name, steps in cases.items():
-            save(f, dict(case=name, prompts=steps, **trial(dict(steps=steps, fault=None))))
+            save(f, dict(prompts=steps, **trial(dict(case_id=name, steps=steps, fault=None))))
