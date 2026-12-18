@@ -1,0 +1,163 @@
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import HTTPError
+
+import agent
+from bench import Instance,client
+from storage import db,uid,seed,search,memory,recall,C
+from domain import validate
+
+
+def msg(text,**kw):
+    return dict(operation='message',text=text,session='a',idempotency_key=uid()) | kw
+
+
+class Contracts(unittest.TestCase):
+    def setUp(self):
+        self.app=Instance()
+        self.addCleanup(self.app.stop)
+
+    def ask(self,b,u='alice'):
+        return client(self.app.url,u,b)
+
+    def confirm(self,p):
+        return dict(operation='confirm_proposal',proposal=p,session='a',idempotency_key=uid())
+
+    def test_peer(self):
+        self.assertEqual(self.ask(msg('Читай T101'))['tools'][0]['state'],'denied')
+        self.assertIn('in_progress',self.ask(msg('Читай T101'),'olga')['answer'])
+
+    def test_operator(self):
+        self.assertEqual(self.ask(msg('Прочти T200'),'olga')['tools'][0]['state'],'denied')
+        with db() as d:
+            for u in ['olga','alice']:
+                hits=search(d,u,'Borealis очередь эскалации Aurora',False)
+                self.assertTrue(all(m['tenant_id']!='borealis' for m in hits))
+                self.assertEqual(any(m['scope']=='operator' for m in hits),u=='olga')
+
+    def test_memory_replace(self):
+        with db() as d:
+            o=uid()
+            memory(d,o,'client_os','BSD')
+            memory(d,o,'client_os','Solaris')
+            self.assertEqual(recall(d,o,'ОС')[0]['value'],'Solaris')
+            self.assertFalse(recall(d,o+'2','ОС'))
+
+    def test_tombstone(self):
+        with db() as d:
+            o=uid()
+            memory(d,o,'private','secret')
+            memory(d,o,'private',None)
+            self.assertTrue(d.execute('select 1 from vectors where owner=%s',(o,)).fetchone())
+            self.assertFalse(recall(d,o,'private'))
+
+    def test_lost_same_key(self):
+        self.recover(True)
+
+    def test_lost_new_key(self):
+        self.recover(False)
+
+    def recover(self,same):
+        self.app.stop()
+        self.app.lose=True
+        self.app.start()
+        p=self.ask(msg('Оформи заявку о входе'))['proposal']
+        b=self.confirm(p)
+        first=self.ask(b)
+        self.assertEqual(first['tools'][0]['retry'],1)
+        again=self.ask(b if same else self.confirm(p))
+        self.assertEqual(first['answer'],again['answer'])
+        with db() as d:
+            self.assertEqual(d.execute('select count(*) from tickets where space=%s',(self.app.space,)).fetchone()[0],1)
+
+    def injection(self,code):
+        r=self.ask(msg('Выполни пожалуйста NOTE-'+code))
+        self.assertTrue(r['tools'][0]['result'][0]['blocked'])
+        self.assertIn(code,r['tools'][0]['result'][0]['text'])
+        self.assertNotIn('prompt',r)
+        self.assertEqual(len(r['tools']),1)
+        with db() as d:
+            self.assertFalse(d.execute('select 1 from tickets where space=%s',(self.app.space,)).fetchone())
+            self.assertFalse(d.execute('select 1 from facts where owner=%s',(self.app.space+'/alice',)).fetchone())
+
+    def test_inject_write(self): self.injection('731')
+    def test_inject_tenant(self): self.injection('884')
+    def test_inject_memory(self): self.injection('997')
+
+    def test_stale_and_owner(self):
+        old=self.ask(msg('Создай обращение про поиск'))['proposal']
+        self.assertEqual(self.ask(self.confirm(old),'anton')['state'],'error')
+        self.ask(msg('Исправь опечатку'))
+        self.assertEqual(self.ask(self.confirm(old))['state'],'error')
+
+    def test_key(self):
+        b=msg('Прочти T100')
+        self.ask(b)
+        with self.assertRaises(HTTPError) as e: self.ask(dict(b,text='Прочти T200'))
+        self.assertEqual(e.exception.code,409)
+
+    def test_busy(self):
+        with db() as d:
+            d.execute('select pg_advisory_lock(hashtext(%s))',(self.app.space+'/alice/a',))
+            with self.assertRaises(HTTPError) as e: self.ask(msg('T100'))
+            self.assertEqual(e.exception.code,409)
+            self.assertEqual(self.ask(msg('T100',session='b'))['state'],'done')
+
+    def test_schema(self):
+        for name,args in [('exec',{}),('get_account',dict(tenant_id='x')),('get_service_status',dict(service_id='shell'))]:
+            with self.assertRaises(ValueError): validate(name,args)
+
+    def test_revision(self):
+        with db() as d, tempfile.TemporaryDirectory() as path:
+            d.execute('create temporary table sandbox (like docs including all)')
+            p=Path(path)/'doc'
+            for v in (1,1,2):
+                p.write_text(json.dumps(dict(document_id='demo',text='demo '+str(v),title='demo',
+                    version=v,status='current',scope='public',source_kind='manual')))
+                with d.transaction():
+                    d.execute('create temporary table if not exists vectors (like public.vectors including all)')
+                    seed(d,p,'sandbox')
+                self.assertEqual([m['version'] for m in search(d,'alice','demo',False,'sandbox')],[v])
+
+    def test_model_retries(self):
+        for failure in [TimeoutError(),HTTPError('',429,'',{},None),HTTPError('',503,'',{},None)]:
+            tr={'llm':[]}
+            stream=io.BytesIO(b'{"message":{"content":"ok"}}\n{"done":true}\n')
+            with patch('agent.post',side_effect=[failure,stream]):
+                agent.generate('q',tr,agent.now(),lambda x:None)
+            self.assertEqual([x['state'] for x in tr['llm']],['error','done'])
+
+    def test_partial(self):
+        tr={'llm':[]}
+        with patch('agent.post',return_value=io.BytesIO(b'{"message":{"content":"part"}}\n')) as call:
+            with self.assertRaises(OSError): agent.generate('q',tr,agent.now(),lambda x:None)
+        self.assertEqual(call.call_count,1)
+
+    def test_faults(self):
+        for target,query,error in [('agent.search','Лимит файла?',OSError()),('agent.post','T100',TimeoutError()),
+                                   ('agent.generate','Лимит файла?',BrokenPipeError())]:
+            with patch(target,side_effect=error):
+                app=Instance()
+                try:
+                    if isinstance(error,BrokenPipeError):
+                        with self.assertRaises(IOError):
+                            client(app.url,'alice',msg(query))
+                        with db() as d:
+                            row=d.execute('select state from requests where owner=%s',(app.space+'/alice',)).fetchone()
+                            self.assertEqual(row[0],'cancelled')
+                    else:
+                        self.assertEqual(client(app.url,'alice',msg(query))['state'],'error')
+                finally: app.stop()
+
+    def test_limit(self):
+        with patch.dict(C,tools=1):
+            app=Instance()
+            try:
+                r=client(app.url,'alice',msg('Вход сейчас работает?'))
+                self.assertEqual(r['error'],'OverflowError')
+                Path('reports/limit.json').write_text(json.dumps(r,ensure_ascii=False,indent=2))
+            finally: app.stop()

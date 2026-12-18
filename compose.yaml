@@ -1,0 +1,41 @@
+x-python: &python
+  image: nimbus3-app
+  environment: &common
+    DB_PASSWORD: ${DB_PASSWORD}
+    ALICE: ${ALICE}
+    ANTON: ${ANTON}
+    BORIS: ${BORIS}
+    OLGA: ${OLGA}
+  depends_on:
+    db: {condition: service_healthy}
+name: nimbus3
+services:
+  domain:
+    <<: *python
+    command: python domain.py
+  app:
+    <<: *python
+    command: python app.py
+    environment:
+      <<: *common
+      CONFIG: ${CONFIG:-baseline}
+    ports: ["127.0.0.1:18763:8000"]
+    volumes: [./reports:/app/reports]
+
+  model:
+    image: ollama/ollama:0.6.8
+    volumes: [weights:/root/.ollama]
+    environment:
+      OLLAMA_NUM_PARALLEL: 1
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 20
+volumes:
+  pg:
+  weights:
