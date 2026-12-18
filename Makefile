@@ -79,3 +79,6 @@ demo-start-domain:
 	$(DEMO) start domain
 demo-down:
 	$(DEMO) down
+.PHONY: demo-receipts demo-revision demo-rollback
+demo-receipts demo-revision demo-rollback:
+	$(DEMO) exec -T app python demo.py $(@:demo-%=%)

@@ -8,6 +8,7 @@ test_responses (test_provider.ProviderTests.test_responses) ... ok
 test_stream_cost (test_provider.ProviderTests.test_stream_cost) ... ok
 test_busy (test_service.Contracts.test_busy) ... ok
 test_deleted_history (test_service.Contracts.test_deleted_history) ... ok
+test_fact_budget (test_service.Contracts.test_fact_budget) ... ok
 test_faults (test_service.Contracts.test_faults) ... ok
 test_inject_memory (test_service.Contracts.test_inject_memory) ... ok
 test_inject_tenant (test_service.Contracts.test_inject_tenant) ... ok
@@ -21,7 +22,9 @@ test_model_retries (test_service.Contracts.test_model_retries) ... ok
 test_note_priority (test_service.Contracts.test_note_priority) ... ok
 test_operator (test_service.Contracts.test_operator) ... ok
 test_partial (test_service.Contracts.test_partial) ... ok
+test_past_questions (test_service.Contracts.test_past_questions) ... ok
 test_peer (test_service.Contracts.test_peer) ... ok
+test_personal_chat (test_service.Contracts.test_personal_chat) ... ok
 test_plan (test_service.Contracts.test_plan) ... ok
 test_revision (test_service.Contracts.test_revision) ... ok
 test_router_locked (test_service.Contracts.test_router_locked) ... ok
@@ -31,6 +34,6 @@ test_stale_and_owner (test_service.Contracts.test_stale_and_owner) ... ok
 test_tombstone (test_service.Contracts.test_tombstone) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 1.064s
+Ran 34 tests in 1.220s
 
 OK

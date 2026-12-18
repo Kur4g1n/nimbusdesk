@@ -1,6 +1,10 @@
 services:
   app:
+    command: python demo.py
     environment:
+      ALLOW_PAID: disabled
+      LLM_MODEL: "Имитатор LLM"
+      LLM_API_KEY: ""
       SPACE: test-web
       LOSE: "1"
   edge:

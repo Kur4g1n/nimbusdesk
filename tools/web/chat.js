@@ -117,12 +117,13 @@ async function send(text, body = {operation:'message',text}) {
   answer.append(status, content);
   history.append(node('article',text,'mine'), answer);
   history.scrollTop = history.scrollHeight;
-  let output = '', end, ticket;
+  let output = '', end, ticket, simulated = false;
   try {
     const res = await request('/chat', {...body, session, idempotency_key:crypto.randomUUID()});
     if (!res.ok) throw Error();
     for await (const [event, data] of events(res)) {
       if (event === 'tool') status.textContent = step(data);
+      if (event === 'model') simulated = data.model === 'Имитатор LLM';
       if (event === 'model') status.textContent = (data.phase === 'plan' ? 'Выбирает инструменты · ' : 'Готовит ответ · ')+data.model+'…';
       if (event === 'proposal') ticket = data;
       if (event === 'text' && !ticket) {
@@ -141,7 +142,7 @@ async function send(text, body = {operation:'message',text}) {
   } finally {
     status.textContent = (end?.tools || []).map(step).join(' · ');
     const calls = end?.llm || [];
-    const model = calls.length ? calls[0].model+' · '+calls.map(c => (c.phase === 'memory' ? 'Память' : c.phase === 'plan' ? 'План' : 'Ответ')+' · '+c.seconds.toFixed(2)+' с').join(', ') : 'Без вызова модели';
+    const model = calls.length ? calls[0].model+' · '+calls.map(c => (c.phase === 'memory' ? 'Память' : c.phase === 'plan' ? 'План' : 'Ответ')+' · '+c.seconds.toFixed(2)+' с').join(', ') : simulated ? 'Имитатор LLM' : 'Без вызова модели';
     const price = Number.isFinite(end?.usd) ? 'USD '+end.usd.toFixed(8) : 'USD —';
     answer.append(node('small',model+' · '+price.replace(' ', '\u00a0'),'price'));
     history.scrollTop = history.scrollHeight;
