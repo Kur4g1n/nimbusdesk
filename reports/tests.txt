@@ -29,11 +29,12 @@ test_plan (test_service.Contracts.test_plan) ... ok
 test_revision (test_service.Contracts.test_revision) ... ok
 test_router_locked (test_service.Contracts.test_router_locked) ... ok
 test_router_stream (test_service.Contracts.test_router_stream) ... ok
+test_saved_topics (test_service.Contracts.test_saved_topics) ... ok
 test_schema (test_service.Contracts.test_schema) ... ok
 test_stale_and_owner (test_service.Contracts.test_stale_and_owner) ... ok
 test_tombstone (test_service.Contracts.test_tombstone) ... ok
 
 ----------------------------------------------------------------------
-Ran 34 tests in 1.220s
+Ran 35 tests in 3.179s
 
 OK

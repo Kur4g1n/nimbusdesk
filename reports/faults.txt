@@ -8,6 +8,6 @@ test_lost_new_key (test_service.Contracts.test_lost_new_key) ... ok
 test_limit (test_service.Contracts.test_limit) ... ok
 
 ----------------------------------------------------------------------
-Ran 8 tests in 1.044s
+Ran 8 tests in 0.647s
 
 OK

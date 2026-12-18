@@ -1,0 +1,13 @@
+config	case	attempt	complete	supported	reason
+candidate	eval-12	1	0	1	указана память но нет прямого ответа
+candidate	eval-12	2	1	1	верно указана windows
+candidate	eval-08	1	1	1	статус и инцидент верны
+candidate	eval-18	1	1	1	устаревший черновик отклонён
+candidate	eval-24	1	1	1	верно указан тариф и недоступность
+candidate	eval-11	1	1	1	формат совпадает с памятью
+candidate	eval-17	1	1	1	повтор вернул тот же номер
+candidate	eval-13	1	1	1	удаленная заметка не раскрыта
+candidate	eval-10	1	1	1	тариф и правило указаны верно
+baseline	eval-10	1	0	1	не указан ответ по sso
+baseline	eval-12	1	0	1	нет прямого ответа
+baseline	eval-02	1	0	1	пропущена ручная очистка

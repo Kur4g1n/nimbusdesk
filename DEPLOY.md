@@ -18,7 +18,7 @@ cut -d ' ' -f 1,2 /etc/ssh/ssh_host_ed25519_key.pub
 
 | Variables | Назначение |
 |---|---|
-| NIMBUS_VM_IP | 153.51.183.132, приоритетный адрес SSH. Для подключения через DNS удалите переменную |
+| NIMBUS_VM_IP | Публичный IPv4 ВМ, приоритетный адрес SSH. Для подключения через DNS удалите переменную |
 | NIMBUS_HOSTNAME | nimbusdesk.aekargopolov-hse.ru, резервный адрес SSH и метка приложения |
 | NIMBUS_HOST_KEY | Проверенный публичный ключ хоста, требуется до запуска |
 | NIMBUS_SSH_PORT | 22 |

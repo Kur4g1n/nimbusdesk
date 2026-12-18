@@ -1,6 +1,6 @@
 # Демонстрация NimbusDesk
 
-[Смотреть на Google Drive · 2 мин 24 с](https://drive.google.com/file/d/1Sj86FXyrceSUMTl_kujwKsqYAv-pN8Vw/view). Ввод токенов пропущен, длинные паузы сокращены.
+[Смотреть на Google Drive · 2 мин 24 с](https://drive.google.com/file/d/1Sj86FXyrceSUMTl_kujwKsqYAv-pN8Vw/view). Ввод токенов пропущен.
 
 | Начало | Что видно |
 |---|---|

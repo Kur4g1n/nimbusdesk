@@ -1,7 +1,7 @@
 {
-  "id": "b6ccce4f88e341ee9440d30fa687389b",
-  "config": "baseline",
-  "version": "e77d7c5d900267e1",
+  "id": "62e404c339054db195714aab3d803619",
+  "config": "candidate",
+  "version": "11a4e3fee1d00533",
   "tools": [
     {
       "name": "get_account",
@@ -16,16 +16,17 @@
         "storage_used_gib": 480,
         "storage_limit_gib": 500
       },
-      "seconds": 0.014582335000341118
+      "seconds": 0.0148017270003038
     }
   ],
   "llm": [],
   "answer": "",
   "state": "error",
   "history": [],
-  "history_seconds": 0.003855648999888217,
+  "history_seconds": 0.004285015000277781,
   "memory": [],
-  "memory_seconds": 0.0022826000003988156,
+  "memory_seconds": 0.002688769000087632,
+  "plan_input": "{\"history\": [], \"draft\": false, \"question\": \"Вход сейчас работает?\"}",
   "plan": [
     [
       "get_account",
@@ -40,8 +41,8 @@
   ],
   "error": "OverflowError",
   "reason": "Лимит или ошибка зависимости",
-  "seconds": 0.02747962900048151,
+  "seconds": 0.0308252930008166,
   "usd": 0,
-  "client_seconds": 0.0464732330001425,
+  "client_seconds": 0.050974183999642264,
   "client_ttft": null
 }
